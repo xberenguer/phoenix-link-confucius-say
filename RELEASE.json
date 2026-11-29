@@ -1,6 +1,6 @@
 {
-  "version": "0.2.178",
-  "runtime_fingerprint": "7db62cf26b2c05b581d03a045da8ce6c9c51448dc655397e929d0a223d20d88e",
+  "version": "0.2.179",
+  "runtime_fingerprint": "809f903461586065908c0b04c05e26d71da60b423e1782dd01b09aa17a190b27",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
   "source_body_files": 176,
@@ -23,14 +23,14 @@
     "phoenix_atlas.zlib"
   ],
   "native_validation": "StickS3 firmware compiled. Physical flash and backlight output are unverified for this build.",
-  "browser_version": "0.2.178",
-  "native_status_version": "0.2.178",
+  "browser_version": "0.2.179",
+  "native_status_version": "0.2.179",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Maximum brightness by default",
+  "status": "Restored the 220 brightness ceiling",
   "changes": [
-    "Start every StickS3 and browser session at maximum brightness.",
-    "The Brightness setting can dim the display and return to maximum during the session."
+    "Restore 220 as the maximum brightness on StickS3 and start each session at that setting.",
+    "Keep the brightness menu and normalize the browser preview to the same ceiling."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -39,11 +39,11 @@
     },
     "phoenix-confucius-sticks3.bin": {
       "bytes": 6477408,
-      "sha256": "e00075159bfd9bfa0f9634b530ddc81bb2bc9e2d45616f4de1f2aeafd260e304"
+      "sha256": "68f89fa52dafe4abd59fe824bb8e8795ce6899461fb6818e914db1680a55d9c1"
     },
     "phoenix-confucius-app.bin": {
       "bytes": 6411872,
-      "sha256": "422c3d1edd4ea1bc0a9b718a894840524f06ad5ef7a1950a5297f17b275bac45"
+      "sha256": "ab698c47739fcd98fc7dba6b356ebd666d5dc939fce78f1db87762c876ac1542"
     }
   },
   "validation": {

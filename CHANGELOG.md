@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.2.179
+
+- Restore 220 as the maximum brightness on StickS3 and start each session at that setting.
+- Keep the brightness menu and normalize the browser preview to the same ceiling.
+
 ## 0.2.178
 
 - Start every StickS3 and browser session at maximum brightness.

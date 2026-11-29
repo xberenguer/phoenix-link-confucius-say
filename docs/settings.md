@@ -20,7 +20,7 @@ Short-grey during play opens the cabinet panel. Browsing/cancelling does not sta
 
 <img src="media/gameplay/screens/menus/display.png" alt="The actual Display settings page" width="720" height="405" loading="lazy">
 
-The StickS3 and browser start each session at maximum brightness. The Brightness control cycles through lower levels and back to maximum for the current session. Amount Units switches between cash and denomination credits without changing the money balance. Flip Screen rotates 180 degrees. Open **Settings → Display** for these controls. Double-grey in gameplay opens the live Jackpots board. A new session starts with its default display state.
+The StickS3 and browser start each session at the maximum setting of 220. The Brightness control cycles through lower levels and back to maximum for the current session. Amount Units switches between cash and denomination credits without changing the money balance. Flip Screen rotates 180 degrees. Open **Settings → Display** for these controls. Double-grey in gameplay opens the live Jackpots board. A new session starts with its default display state.
 
 ## Sound
 

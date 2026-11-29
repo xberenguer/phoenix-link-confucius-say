@@ -631,7 +631,7 @@ void rebasePhoenixClocks(uint32_t now){
  phoenixClockAt=now;
 }
 const char* modeName(Mode m){return m==Mode::Hold?"hold":m==Mode::Free?"free":"base";}
-constexpr uint8_t kMaxDisplayBrightness = UINT8_MAX;
+constexpr uint8_t kMaxDisplayBrightness = 220;
 const char* viewName(){switch(view){case View::Game:return "game";case View::Menu:return "menu";case View::Bet:return "bet";case View::Rules:return "rules";case View::Options:return "options";case View::Reset:return "reset";case View::Lucky:return "lucky-chance";case View::Sound:return "sound";case View::Volume:return "volume";case View::Math:return "game-math";case View::Service:return "service";case View::Jackpots:return "jackpots";case View::Paylines:return "paylines";case View::Settings:return "settings";}return "unknown";}
 const char* phaseName(){switch(phase){case Phase::Ready:return "ready";case Phase::Spin:return "spinning";case Phase::Land:return "landing";case Phase::Expand:return "sage-expansion";case Phase::Revive:return "phoenix-revival";case Phase::FreeIntro:return "free-intro";case Phase::FreeCounter:return "free-counter";case Phase::SpinAward:return "spin-award";case Phase::SpinAwardSettle:return "spin-award-settle";case Phase::HoldWipe:return "hold-fire";case Phase::HoldIntro:return "hold-intro";case Phase::Jackpot:return "jackpot-award";case Phase::Collect:return "collect";case Phase::WinTransfer:return "win-transfer";case Phase::ReturnWipe:return "return-fire";case Phase::Outro:return "feature-end";case Phase::AwardIntro:return "award-intro";}return "unknown";}
 bool lineDisplayPhase(){return phase==Phase::Ready||phase==Phase::Land||phase==Phase::Expand;}

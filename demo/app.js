@@ -109,7 +109,7 @@ const bridge = {
     }
     context.putImageData(frame, 0, 0);
     canvas.style.transform = rotation === 3 ? 'rotate(180deg)' : '';
-    canvas.style.filter = `brightness(${Math.max(0.25, brightness / 255)})`;
+    canvas.style.filter = `brightness(${Math.max(0.25, brightness / 220)})`;
   }
 };
 
