@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.2.178
+
+- Start every StickS3 and browser session at maximum brightness.
+- The Brightness setting can dim the display and return to maximum during the session.
+
 ## 0.2.177
 
 - Restored the original project Three-Wisdom cue and trigger timing from 0.2.174.

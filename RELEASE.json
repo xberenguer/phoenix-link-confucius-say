@@ -1,6 +1,6 @@
 {
-  "version": "0.2.177",
-  "runtime_fingerprint": "76ea8278bc779b663fd1dea1ef23654de3e64a27ab3ec3e995dea54a13c3fe2a",
+  "version": "0.2.178",
+  "runtime_fingerprint": "7db62cf26b2c05b581d03a045da8ce6c9c51448dc655397e929d0a223d20d88e",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
   "source_body_files": 176,
@@ -22,15 +22,15 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "StickS3 firmware compiled and setup audio passed the host harness. Device flash and physical speaker output remain unverified for this build.",
-  "browser_version": "0.2.177",
-  "native_status_version": "0.2.177",
+  "native_validation": "StickS3 firmware compiled. Physical flash and backlight output are unverified for this build.",
+  "browser_version": "0.2.178",
+  "native_status_version": "0.2.178",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Restored pre-change Three-Wisdom audio",
+  "status": "Maximum brightness by default",
   "changes": [
-    "Restored the original project Three-Wisdom cue and trigger timing from 0.2.174.",
-    "Removed the later synthesized gong and fanfare from that sequence."
+    "Start every StickS3 and browser session at maximum brightness.",
+    "The Brightness setting can dim the display and return to maximum during the session."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -38,12 +38,12 @@
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
     "phoenix-confucius-sticks3.bin": {
-      "bytes": 6477392,
-      "sha256": "4844f1bb564a225fd94c7d2bc33e52f2ce2186ff1f06f30c56233e1da06ccdfd"
+      "bytes": 6477408,
+      "sha256": "e00075159bfd9bfa0f9634b530ddc81bb2bc9e2d45616f4de1f2aeafd260e304"
     },
     "phoenix-confucius-app.bin": {
-      "bytes": 6411856,
-      "sha256": "4cc1304116657b5af8855705545d4775f9534c48698b3aef9edae1f10b546aff"
+      "bytes": 6411872,
+      "sha256": "422c3d1edd4ea1bc0a9b718a894840524f06ad5ef7a1950a5297f17b275bac45"
     }
   },
   "validation": {
@@ -55,8 +55,7 @@
     "wagers": 77,
     "grand_schedules": 6,
     "retained_price_rows": 9360,
-    "target_build": true,
-    "setup_audio_host_checks": 129
+    "target_build": true
   },
   "historical_evidence": {
     "file": "docs/data/source-0.2.170.json",
