@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.2.184
+
+- Keep the already-awarded Major/Grand in the lower WIN while ordinary held-symbol cash collects separately.
+- Count only the remaining cash into the lower WIN during the existing return interval, without resetting the named award.
+- Separate the Grand cash subtotal from the earlier named award and leave the cash field blank until its first pickup.
+- Preserve committed payouts, game rules, phase clocks, controls and existing artwork.
+
 ## 0.2.183
 
 - Fit voucher amount words by measured word boundaries and actual glyph ink, keeping the largest existing font that fits.

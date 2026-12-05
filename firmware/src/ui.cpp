@@ -889,7 +889,8 @@ void drawHeader(uint32_t now){
  if(phase==Phase::Ready&&completedFreeBoard29())drawWisdomCompletion29();
 }
 void cabinetTypeText27(const char*,int,int,unsigned,uint16_t);
-void drawFooter(){
+int64_t footerWinAmount(uint32_t now);
+void drawFooter(uint32_t now){
   image(pa::footer,0,122);fill(0,122,240,13,0x18c3,225);
   image(pa::creditLabel,3,123);image(pa::betLabel,96,123);image(pa::winLabel,158,123);
   // One shared baseline and four clear pixels between adjacent groups.
@@ -897,7 +898,7 @@ void drawFooter(){
   // cash face for common three-digit wins instead of shrinking it early.
   amount(displayBank,92,123,44);
   amount(engine.betMinor(),154,123,31);
-  amount((phase==Phase::Collect||phase==Phase::Jackpot)?engine.state.roundPayout-engine.presentation.phoenixWinMinor:displayWin,215,123,31);
+  amount(footerWinAmount(now),215,123,31);
   // Dedicated original-style condensed gold lettering and a true cent sign.
   // This occupies its existing slot without shrinking CREDIT/BET/WIN values.
   if(highLimit146||engine.state.coinValue>1000){const std::string coin="$"+integer(engine.state.coinValue/100);const unsigned size=cashWidth(coin.c_str(),8)<=21?8:7;cashText(coin.c_str(),239,122,size,BRIGHT);cabinetTypeText27("MIN 25",223,130,5,BRIGHT);}
@@ -1727,6 +1728,23 @@ void collectRibbon(uint32_t elapsed){
 bool ordinaryCollectionTransfer(){return !collectionNamedDone&&!collectionFountain()&&!engine.presentation.grandAwarded&&!namedAward();}
 uint32_t collectionTransferDuration(){return collectionFountain()?feature_award::bigHoldMs:ordinaryCollectionTransfer()?feature_award::normalWinTransferMs:feature_award::normalHoldMs;}
 uint32_t collectionReturnLead(){return collectionNamedDone&&!collectionFountain()?1800:ordinaryCollectionTransfer()?feature_award::normalWinSettleMs:0;}
+// Presentation only: the named award is already in the committed round total.
+// Keep it below the separate cash count, then reuse the existing return interval.
+int64_t footerWinAmount(uint32_t now){
+ const int64_t total=engine.state.roundPayout;
+ if(collectionNamedDone&&(phase==Phase::Collect||phase==Phase::WinTransfer||phase==Phase::ReturnWipe)){
+  const int64_t cash=collectCashTotal();
+  if(amountFailureShown190)return 0;
+  if(cash>total){enterAmountFault190();return 0;}
+  const int64_t floor=total-cash;
+  if(phase==Phase::ReturnWipe){
+   const uint32_t lead=collectionReturnLead(),duration=lead?lead:200;
+   return money_math::lerp(floor,total,std::min(now-phaseAt,duration),duration);
+  }
+  return floor;
+ }
+ return (phase==Phase::Collect||phase==Phase::Jackpot)?total-engine.presentation.phoenixWinMinor:displayWin;
+}
 void fireBand(int x,int y,int width,int height,uint32_t elapsed,uint32_t duration){
  if(!duration||elapsed>=duration||width<=0||height<=0)return;
  const uint32_t sample=uint64_t(elapsed)*1400/duration;
@@ -2104,8 +2122,8 @@ void* (*backdropABTestAlloc115)(size_t)=nullptr;
 enum class MajorBenchStage119:uint8_t {Before,After};
 void (*majorBenchObserver119)(unsigned,uint32_t,uint32_t,MajorBenchStage119)=nullptr;
 #endif
-void rasterSceneBackend103(uint32_t now,bool fastBackdrop){if(storagePause!=UiCheckpointPause::None){fill(0,0,W,H,native_title::background);drawService();return;}if(view==View::Jackpots){drawJackpots198(now);return;}if(!opaqueSceneFire(now)){if(fastBackdrop)drawSceneBackdrop103();else image(pa::backdrop,0,0);drawHeader(now);drawReels(now);drawFooter();drawTransition(now);}drawNestedFreeProgress138();if(fountainActive&&view==View::Game)coinShower(now-fountainAt);if(view==View::Menu)drawMenu();else if(view==View::Bet)drawBet();else if(view==View::Rules)drawRules();else if(view==View::Paylines)drawPaylines();else if(view==View::Settings)drawSettings();else if(view==View::Options)drawOptions();else if(view==View::Reset)drawReset();else if(view==View::Lucky)drawLucky();else if(view==View::Sound)drawSound();else if(view==View::Volume)drawVolume();else if(view==View::Math)drawMath();else if(view==View::Service)drawService();if(storagePause!=UiCheckpointPause::None)drawService();if(*statusLine&&storagePause==UiCheckpointPause::None&&view==View::Game&&phase==Phase::Ready){fill(33,109,174,11,0x0000,225);text(statusLine,120,111,7,BRIGHT,1);}}
-void rasterScene(uint32_t now){if(storagePause!=UiCheckpointPause::None){fill(0,0,W,H,native_title::background);drawService();return;}if(view==View::Jackpots){drawJackpots198(now);return;}if(!opaqueSceneFire(now)){image(pa::backdrop,0,0);drawHeader(now);drawReels(now);drawFooter();drawTransition(now);}drawNestedFreeProgress138();if(fountainActive&&view==View::Game)coinShower(now-fountainAt);if(view==View::Menu)drawMenu();else if(view==View::Bet)drawBet();else if(view==View::Rules)drawRules();else if(view==View::Paylines)drawPaylines();else if(view==View::Settings)drawSettings();else if(view==View::Options)drawOptions();else if(view==View::Reset)drawReset();else if(view==View::Lucky)drawLucky();else if(view==View::Sound)drawSound();else if(view==View::Volume)drawVolume();else if(view==View::Math)drawMath();else if(view==View::Service)drawService();if(storagePause!=UiCheckpointPause::None)drawService();if(*statusLine&&storagePause==UiCheckpointPause::None&&view==View::Game&&phase==Phase::Ready){fill(33,109,174,11,0x0000,225);text(statusLine,120,111,7,BRIGHT,1);}}
+void rasterSceneBackend103(uint32_t now,bool fastBackdrop){if(storagePause!=UiCheckpointPause::None){fill(0,0,W,H,native_title::background);drawService();return;}if(view==View::Jackpots){drawJackpots198(now);return;}if(!opaqueSceneFire(now)){if(fastBackdrop)drawSceneBackdrop103();else image(pa::backdrop,0,0);drawHeader(now);drawReels(now);drawFooter(now);drawTransition(now);}drawNestedFreeProgress138();if(fountainActive&&view==View::Game)coinShower(now-fountainAt);if(view==View::Menu)drawMenu();else if(view==View::Bet)drawBet();else if(view==View::Rules)drawRules();else if(view==View::Paylines)drawPaylines();else if(view==View::Settings)drawSettings();else if(view==View::Options)drawOptions();else if(view==View::Reset)drawReset();else if(view==View::Lucky)drawLucky();else if(view==View::Sound)drawSound();else if(view==View::Volume)drawVolume();else if(view==View::Math)drawMath();else if(view==View::Service)drawService();if(storagePause!=UiCheckpointPause::None)drawService();if(*statusLine&&storagePause==UiCheckpointPause::None&&view==View::Game&&phase==Phase::Ready){fill(33,109,174,11,0x0000,225);text(statusLine,120,111,7,BRIGHT,1);}}
+void rasterScene(uint32_t now){if(storagePause!=UiCheckpointPause::None){fill(0,0,W,H,native_title::background);drawService();return;}if(view==View::Jackpots){drawJackpots198(now);return;}if(!opaqueSceneFire(now)){image(pa::backdrop,0,0);drawHeader(now);drawReels(now);drawFooter(now);drawTransition(now);}drawNestedFreeProgress138();if(fountainActive&&view==View::Game)coinShower(now-fountainAt);if(view==View::Menu)drawMenu();else if(view==View::Bet)drawBet();else if(view==View::Rules)drawRules();else if(view==View::Paylines)drawPaylines();else if(view==View::Settings)drawSettings();else if(view==View::Options)drawOptions();else if(view==View::Reset)drawReset();else if(view==View::Lucky)drawLucky();else if(view==View::Sound)drawSound();else if(view==View::Volume)drawVolume();else if(view==View::Math)drawMath();else if(view==View::Service)drawService();if(storagePause!=UiCheckpointPause::None)drawService();if(*statusLine&&storagePause==UiCheckpointPause::None&&view==View::Game&&phase==Phase::Ready){fill(33,109,174,11,0x0000,225);text(statusLine,120,111,7,BRIGHT,1);}}
 #include "reference_effect_v0258.h"
 void render(uint32_t now){uint32_t begin=micros();rasterScene(now);M5.Display.pushImage(0,0,W,H,pixels);lastDraw=now;dirty=false;lastDrawUs=micros()-begin;maxDrawUs=std::max(maxDrawUs,lastDrawUs);++frameCount;}
 void ready(){if(phase!=Phase::Land&&phase!=Phase::Expand&&phase!=Phase::FreeCounter&&phase!=Phase::SpinAwardSettle)lineClockValid=false;phase=Phase::Ready;readyAt=millis();displayBank=engine.state.roundOpen?engine.state.balance-engine.state.roundPayout:engine.state.balance;winFrom=displayWin;winTo=engine.state.roundPayout;winAt=millis();autoAt=millis()+(spinAward.finished?spin_award::readyDelayMs:engine.presentation.actionWinMinor?2600:650);dirty=true;}
