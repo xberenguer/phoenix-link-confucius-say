@@ -13,16 +13,17 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check release documentation, media and source synchronization
         run: python3 tools/verify_release.py
-      - name: Check lossless display materials and startup-cache failures
-        run: |
-          python3 tools/extend_major_material.py --check
-          python3 tools/generate_jackpot_brand.py --check
-          python3 tools/test_major_material.py
-          python3 tools/test_jackpot_brand.py
-      - name: Install pinned PlatformIO in an isolated environment
+      - name: Install pinned build and material tools in an isolated environment
         run: |
           python3 -m venv /tmp/phoenix-pio
-          /tmp/phoenix-pio/bin/python -m pip install platformio==6.1.19
+          /tmp/phoenix-pio/bin/python -m pip install platformio==6.1.19 -r tools/requirements-grand185.txt
+      - name: Check lossless display materials and startup-cache failures
+        run: |
+          /tmp/phoenix-pio/bin/python tools/append_grand_material.py --check
+          python3 tools/generate_jackpot_brand.py --check
+          python3 tools/test_major_material.py
+          /tmp/phoenix-pio/bin/python tools/test_grand_material.py
+          python3 tools/test_jackpot_brand.py
       - name: Build firmware and offline assets
         working-directory: firmware
         run: |

@@ -16,8 +16,13 @@
 namespace major_material153 {
 static_assert(major_material153_data::fillStride==3&&
  major_material153_data::fillOffset+major_material153_data::fillWidth*
- major_material153_data::fillHeight*major_material153_data::fillStride==major_material153_data::decodedBytes,
- "Filled title must occupy the checked bank tail");
+ major_material153_data::fillHeight*major_material153_data::fillStride==major_material153_data::grandHollowOffset,
+ "Filled title must end at the checked Grand bank tail");
+static_assert(major_material153_data::grandHollowOffset%2==0&&
+ major_material153_data::grandFilledOffset==major_material153_data::grandHollowOffset+major_material153_data::grandWidth*major_material153_data::grandHeight*2&&
+ major_material153_data::grandAlphaOffset==major_material153_data::grandFilledOffset+major_material153_data::grandWidth*major_material153_data::grandHeight*2&&
+ major_material153_data::grandAlphaOffset+major_material153_data::grandWidth*major_material153_data::grandHeight==major_material153_data::decodedBytes,
+ "Grand RGB565 planes must be aligned and share one checked alpha tail");
 inline uint8_t* cache=nullptr;
 inline bool checked=false;
 inline uint32_t decodedHash=0;
@@ -60,4 +65,7 @@ inline bool init(){
 inline const uint8_t* bytes(){return cache;}
 // RGB565 little-endian, alpha; only the fully validated startup cache is exposed.
 inline const uint8_t* filled(){return cache?cache+major_material153_data::fillOffset:nullptr;}
+inline const uint8_t* grandHollow(){return cache?cache+major_material153_data::grandHollowOffset:nullptr;}
+inline const uint8_t* grandFilled(){return cache?cache+major_material153_data::grandFilledOffset:nullptr;}
+inline const uint8_t* grandAlpha(){return cache?cache+major_material153_data::grandAlphaOffset:nullptr;}
 }

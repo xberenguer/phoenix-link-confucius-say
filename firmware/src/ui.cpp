@@ -50,6 +50,7 @@
 #include "wisdom_entry_timing29.h"
 #include "award_art.h"
 #include "authored_major112.h"
+#include "authored_grand185.h"
 #include "gold_burn.h"
 #include "reference_gold_v0265.h"
 #include "audio.h"
@@ -1122,6 +1123,9 @@ int64_t namedTitleTotal190(){
     !phoenix::money::add(namedAward(),grand,total)){enterAmountFault190();return 0;}
  return total;
 }
+// Only an unmixed Grand has a qualified title route. Failed startup material
+// and Grand+Major retain the complete existing aggregate WINNER presentation.
+bool grandTitleRoute185(){return engine.presentation.grandAwarded&&major_material153::grandHollow()&&!namedAward()&&!amountFailureShown190;}
 bool collectionFountain(){
  if(collectionNamedDone)return false; // Major/Grand already had their award.
  // Yfbaa375..390 ends Free Games:25x new Hold,92.2x combined round.
@@ -1732,6 +1736,19 @@ uint32_t collectionReturnLead(){return collectionNamedDone&&!collectionFountain(
 // Keep it below the separate cash count, then reuse the existing return interval.
 int64_t footerWinAmount(uint32_t now){
  const int64_t total=engine.state.roundPayout;
+ if(phase==Phase::Jackpot&&grandTitleRoute185()){
+  static_assert(feature_award::fountainAt+coin_motion::countDurationMs==feature_award::durationMs,"Grand readout must meet the existing collection handoff");
+  const int64_t phoenix=engine.presentation.phoenixWinMinor;
+  if(total<0||phoenix<0||phoenix>total){enterAmountFault190();return 0;}
+  const int64_t grand=namedTitleTotal190(),cash=collectCashTotal();
+  if(amountFailureShown190)return 0;
+  if(grand>phoenix||cash!=phoenix-grand){enterAmountFault190();return 0;}
+  const int64_t prior=total-phoenix;int64_t named=0;
+  if(!phoenix::money::add(prior,grand,named)){enterAmountFault190();return 0;}
+  const uint32_t elapsed=now-phaseAt;
+  const uint32_t counted=elapsed<=feature_award::fountainAt?0:std::min(elapsed-feature_award::fountainAt,coin_motion::countDurationMs);
+  return money_math::lerp(prior,named,counted,coin_motion::countDurationMs);
+ }
  if(collectionNamedDone&&(phase==Phase::Collect||phase==Phase::WinTransfer||phase==Phase::ReturnWipe)){
   const int64_t cash=collectCashTotal();
   if(amountFailureShown190)return 0;
@@ -1810,12 +1827,27 @@ void sourceCashText153(const char* value,int right,int y,unsigned size,uint16_t 
   x+=g.advance;
  }
 }
-// Grand stays on the continuous collection display; Major uses its title.
+// Unmixed Grand uses its own title; mixed awards retain the aggregate WINNER.
 bool drawHoldCenterWinner89(uint32_t now);
 std::string jackpotBoardMoney207(int64_t minor,unsigned tier);
 void awardPanel(uint32_t elapsed){
- if(engine.presentation.grandAwarded){drawHoldCenterWinner89(phaseAt+elapsed);return;}
  auto paint=[](int x,int y,uint16_t color,unsigned alpha){dot(x,y,color,alpha);};
+ if(grandTitleRoute185()){
+  const int64_t grand=namedTitleTotal190();if(amountFailureShown190)return;
+  if(elapsed>=500)authored_grand185::title(elapsed,paint);
+  authored_major112::amountFrame(elapsed,paint);
+  if(elapsed>=feature_award::revealEnd){
+   const auto value=jackpotBoardMoney207(grand,3);unsigned size=20;
+   for(unsigned candidate:{20u,16u,10u}){size=candidate;if(wideCashWidth112(value.c_str(),size)<=164)break;}
+   sourceCashText153(value.c_str(),120+wideCashWidth112(value.c_str(),size)/2,73+(20-int(size))/2,size,0xf840);
+  }
+  // Reuse the existing reveal/exit fire; no Major cell-targeted pickup or
+  // letter-shaped MAJOR flames are copied into the Grand programme.
+  if(elapsed>=feature_award::revealBurnAt&&elapsed<feature_award::revealEnd)fireBand(22,34,196,66,elapsed-feature_award::revealBurnAt,feature_award::revealEnd-feature_award::revealBurnAt);
+  if(elapsed>=feature_award::exitBurnAt)fireBand(22,34,196,66,elapsed-feature_award::exitBurnAt,feature_award::durationMs-feature_award::exitBurnAt);
+  return;
+ }
+ if(engine.presentation.grandAwarded){drawHoldCenterWinner89(phaseAt+elapsed);return;}
  if(elapsed>=500){
   authored_major112::title(elapsed,paint);
  }
@@ -1863,7 +1895,7 @@ void drawTransition(uint32_t now){const uint32_t e=now-phaseAt;switch(phase){
   case Phase::FreeIntro:{if(freeRetriggerIntro()){std::string count=integer(pendingFreeCount)+" FREE GAMES WON";fill(0,0,126,14,native_title::background);text(count.c_str(),63,0,7,BRIGHT,1);text("FREE GAMES ADDED",63,8,6,WHITE,1);}else drawWisdomEntry29(e,pendingFreeCount);break;}
   case Phase::SpinAward:case Phase::SpinAwardSettle:drawSpinAwardHeader(now);break;
   case Phase::HoldIntro:fill(77,0,49,14,native_title::background);headerCaption("PRESS START",0,6,BRIGHT);headerCaption("FEATURE",7,6,BRIGHT);break;
-  case Phase::AwardIntro:fill(0,0,186,14,native_title::background);if(engine.presentation.grandAwarded)drawHoldCenterWinner89(now);else timedCollectedAnnouncement(e,true);break;
+  case Phase::AwardIntro:fill(0,0,186,14,native_title::background);if(engine.presentation.grandAwarded&&!grandTitleRoute185())drawHoldCenterWinner89(now);else timedCollectedAnnouncement(e,true);break;
   case Phase::Jackpot:fill(0,0,186,14,native_title::background);awardPanel(e);break;
   case Phase::Collect:{fill(0,0,186,14,native_title::background);if(!drawHoldCenterWinner89(now)){drawHoldWinner(now);if(displayWin>0)cashText(money(displayWin).c_str(),181,2,10,BRIGHT);}if(!collectionNamedDone){if(largeCollectionPrelude()){timedCollectedAnnouncement(e,true);if(e>=feature_award::largeBirdAt&&e<collectionLead())collectBird(e-feature_award::largeBirdAt);}else if(e<kCollectLead){timedCollectedAnnouncement(e,false);
    // This was squeezed into a14px header. Bring the Phoenix up from below
@@ -2084,7 +2116,7 @@ bool opaqueSceneFire(uint32_t now){
     if(elapsed<start)return false;age=elapsed-start;duration=feature_entry::fireMs;
    }break;
   case Phase::Jackpot:
-   if(elapsed<feature_award::birdAt+collection_motion::fireDelay||elapsed>=feature_award::pickupAt||collection_motion::goldOpacity(elapsed-feature_award::birdAt))return false;
+   if(engine.presentation.grandAwarded||elapsed<feature_award::birdAt+collection_motion::fireDelay||elapsed>=feature_award::pickupAt||collection_motion::goldOpacity(elapsed-feature_award::birdAt))return false;
    age=elapsed-feature_award::birdAt-collection_motion::fireDelay;duration=collection_motion::fireDuration;break;
   case Phase::WinTransfer:
    if(elapsed<feature_entry::fireDelayMs)return false;

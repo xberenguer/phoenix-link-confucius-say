@@ -74,13 +74,13 @@ def filled_pixels(title):
 
 def decode_bank(text):
     declared = scalar(text, "decodedBytes")
-    if declared not in (LEGACY_BYTES, DECODED_BYTES):
+    if declared not in (LEGACY_BYTES, DECODED_BYTES, 778224):
         raise ValueError("Unexpected decoded bank length")
     if scalar(text, "wordOffset") != WORD_OFFSET:
         raise ValueError("Legacy word offset changed")
     packed = bytes(array(text, "compressed"))
     decoder = zlib.decompressobj()
-    raw = decoder.decompress(packed, DECODED_BYTES + 1)
+    raw = decoder.decompress(packed, 778224 + 1)
     if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
         raise ValueError("Incomplete, oversized or trailing compressed bank")
     if len(raw) != declared or checksum(raw) != scalar(text, "decodedFNV"):
@@ -91,6 +91,9 @@ def decode_bank(text):
 
 
 def header(raw, packed):
+    if len(raw) == 778224:
+        import append_grand_material as grand
+        return grand.header(raw, packed)
     lines = [
         "#pragma once",
         "#include <cstdint>",
@@ -114,8 +117,14 @@ def extend(bank, title):
     if len(raw) == LEGACY_BYTES:
         raw += fill
         packed = zlib.compress(raw, 9)
-    elif raw[LEGACY_BYTES:] != fill:
+    elif raw[LEGACY_BYTES:DECODED_BYTES] != fill:
         raise ValueError("Existing appended fill differs from source title")
+    if len(raw) > DECODED_BYTES:
+        # The later Grand generator owns this exact checked tail. Do not trim
+        # it or silently rewrite its pinned lossless compression/layout.
+        import append_grand_material as grand
+        grand.decode_bank(bank)
+        return grand.extend(bank, *grand.inputs())
     return header(raw, packed)
 
 

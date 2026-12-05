@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.2.185
+
+- Add a source-derived hollow/red GRAND title and red locked Grand amount for awards without a Major.
+- Count the Grand into the lower WIN during the existing coin interval, preserving prior winnings.
+- Keep the separate cash handoff and the existing combined WINNER display when Grand and Major coexist.
+- Prevent a Major-only cached fire shortcut from obscuring Grand awards.
+- Losslessly recompress the material cache while preserving every prior decoded byte and offset.
+- Preserve game rules, committed payouts, controls and phase clocks.
+
 ## 0.2.184
 
 - Keep the already-awarded Major/Grand in the lower WIN while ordinary held-symbol cash collects separately.

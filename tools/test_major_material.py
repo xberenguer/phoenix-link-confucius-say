@@ -23,10 +23,10 @@ class MaterialTests(unittest.TestCase):
         cls.raw, cls.packed = material.decode_bank(cls.bank)
 
     def test_prefix_and_all_filled_pixels(self):
-        self.assertEqual(len(self.raw), 730224)
+        self.assertEqual(len(self.raw), 778224)
         self.assertEqual(material.digest(self.raw[:699120]), material.LEGACY_SHA256)
-        self.assertEqual(self.raw[699120:], material.filled_pixels(self.title))
-        self.assertEqual(len(self.raw[699120:]), 192 * 54 * 3)
+        self.assertEqual(self.raw[699120:730224], material.filled_pixels(self.title))
+        self.assertEqual(len(self.raw[699120:730224]), 192 * 54 * 3)
         self.assertEqual(material.scalar(self.bank, "fillOffset"), 699120)
         self.assertEqual(material.scalar(self.bank, "wordOffset"), 327956)
 
@@ -34,7 +34,7 @@ class MaterialTests(unittest.TestCase):
         prefix = self.raw[:material.LEGACY_BYTES]
         legacy = material.header(prefix, zlib.compress(prefix, 9))
         generated = material.extend(legacy, self.title)
-        self.assertEqual(material.decode_bank(generated)[0], self.raw)
+        self.assertEqual(material.decode_bank(generated)[0], self.raw[:730224])
 
     def test_second_generation_is_byte_identical(self):
         self.assertEqual(material.extend(self.bank, self.title), self.bank)
@@ -45,7 +45,7 @@ class MaterialTests(unittest.TestCase):
             material.extend(material.header(changed, zlib.compress(changed, 9)), self.title)
 
     def test_changed_tail_even_with_updated_checksum_is_rejected(self):
-        changed = self.raw[:-1] + bytes([self.raw[-1] ^ 1])
+        changed = self.raw[:730223] + bytes([self.raw[730223] ^ 1]) + self.raw[730224:]
         with self.assertRaisesRegex(ValueError, "appended fill"):
             material.extend(material.header(changed, zlib.compress(changed, 9)), self.title)
 
@@ -77,7 +77,10 @@ int main(){
  assert(major_material153::init());
  const auto* base=major_material153::bytes();const auto* fill=major_material153::filled();
  assert(fill==base+699120);
- assert(fill+192*54*3==base+major_material153_data::decodedBytes);
+ assert(fill+192*54*3==major_material153::grandHollow());
+ assert(major_material153::grandFilled()==base+749424);
+ assert(major_material153::grandAlpha()==base+768624);
+ assert(major_material153::grandAlpha()+192*50==base+major_material153_data::decodedBytes);
  for(unsigned i=0;i<192*54;++i){
   assert(uint16_t(fill[i*3]|unsigned(fill[i*3+1])<<8)==source_major153::filledRgb[i]);
   assert(fill[i*3+2]==source_major153::filledAlpha[i]);
@@ -100,6 +103,7 @@ int main(){
  assert(!major_material153::init());
  assert(major_material153::checked);
  assert(!major_material153::bytes()&&!major_material153::filled());
+ assert(!major_material153::grandHollow()&&!major_material153::grandFilled()&&!major_material153::grandAlpha());
  assert(!major_material153::init());
 }
 '''
@@ -136,7 +140,7 @@ int main(){
                 cwd=path, capture_output=True, text=True,
             )
             self.assertNotEqual(bad_bounds.returncode, 0)
-            self.assertIn("Filled title must occupy the checked bank tail", bad_bounds.stderr)
+            self.assertIn("Filled title must end at the checked Grand bank tail", bad_bounds.stderr)
 
 
 if __name__ == "__main__":

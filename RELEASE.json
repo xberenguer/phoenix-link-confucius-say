@@ -1,10 +1,10 @@
 {
-  "version": "0.2.184",
-  "runtime_fingerprint": "2e9bac4e8203ee5ebc7e1d7c2580f5b111d41949b7d32865fb276905fe66a502",
+  "version": "0.2.185",
+  "runtime_fingerprint": "58d74f3b5f3799db52543327e013f93bd449aebd72d8ad1c87eb4a0492d88954",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
-  "source_body_files": 178,
-  "source_total_files": 181,
+  "source_body_files": 179,
+  "source_total_files": 182,
   "source_acceptance": "Engineering qualification; no gaming-laboratory or Nevada approval",
   "original_casino_calibration": false,
   "actual_CSPRNG_infinite_horizon_return_qualified": false,
@@ -22,17 +22,19 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .184 images compiled and merged with source-bound assets; these standalone images have not been flashed. The private compact dual image was flashed and read back; its runtime identity and idle renderer were checked on the target. Named-award transitions use separate source-bound host/native/WASM fixtures.",
-  "browser_version": "0.2.184",
-  "native_status_version": "0.2.184",
+  "native_validation": "Standalone .185 images compiled and merged with source-bound assets; these standalone images have not been flashed. The private compact dual app passed identified-device readback, unchanged surrounding flash and startup preference, current native identity, full startup material checksum and idle framebuffer checks. Grand transitions are source-bound host/native/WASM fixtures, not a physical natural jackpot.",
+  "browser_version": "0.2.185",
+  "native_status_version": "0.2.185",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Separate named awards and cash collection without a lower-WIN reset",
+  "status": "Source-derived Grand title and display count",
   "changes": [
-    "Keep the already-awarded Major/Grand in the lower WIN while ordinary held-symbol cash collects separately.",
-    "Count only the remaining cash into the lower WIN during the existing return interval, without resetting the named award.",
-    "Separate the Grand cash subtotal from the earlier named award and leave the cash field blank until its first pickup.",
-    "Preserve committed payouts, game rules, phase clocks, controls and existing artwork."
+    "Add a source-derived hollow/red GRAND title and red locked Grand amount for awards without a Major.",
+    "Count the Grand into the lower WIN during the existing coin interval, preserving prior winnings.",
+    "Keep the separate cash handoff and the existing combined WINNER display when Grand and Major coexist.",
+    "Prevent a Major-only cached fire shortcut from obscuring Grand awards.",
+    "Losslessly recompress the material cache while preserving every prior decoded byte and offset.",
+    "Preserve game rules, committed payouts, controls and phase clocks."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -40,12 +42,12 @@
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
     "phoenix-confucius-app.bin": {
-      "bytes": 6430480,
-      "sha256": "48217463d420d5204cf660a2bc2df1430c9716ef0e7e2f1fd97d265a4e470a1a"
+      "bytes": 6430000,
+      "sha256": "fb16b5db4a0db78dd7c97bebe1f28310c16b7d3db8dd8dd0a30acb0eebf60dc1"
     },
     "phoenix-confucius-sticks3.bin": {
-      "bytes": 6496016,
-      "sha256": "6afbd8210f85667700fc476536ae81cad7459eee5a63a45e3cc0ce79d560ebfd"
+      "bytes": 6495536,
+      "sha256": "9f68b480c790292305138140be35f6bcfa28e48fe6d878931bc016f23a0471d7"
     }
   },
   "validation": {
@@ -65,7 +67,7 @@
     "sha256": "66cafde2acb75b5dff626ebb1f3879016088a71d07b4addeabda66a4e9415081"
   },
   "native_build_provenance": {
-    "file": "docs/data/native-build-0.2.184.json",
-    "sha256": "1e325ee4e669d7cbf3d54708e5adef4ab206450246eedf1761fc92492715c95b"
+    "file": "docs/data/native-build-0.2.185.json",
+    "sha256": "3fbbfe3c5e4c5fb2502ac367864f77d6fc5454b57d97fe1d1dbe6294038230d9"
   }
 }

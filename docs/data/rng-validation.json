@@ -1,6 +1,6 @@
 {
-  "version": "0.2.184",
-  "runtime_fingerprint": "2e9bac4e8203ee5ebc7e1d7c2580f5b111d41949b7d32865fb276905fe66a502",
+  "version": "0.2.185",
+  "runtime_fingerprint": "58d74f3b5f3799db52543327e013f93bd449aebd72d8ad1c87eb4a0492d88954",
   "algorithm": "AES-256 CTR-DRBG",
   "backend": "Mbed TLS3.6.7 minimal private-symbol subset",
   "prediction_resistance": true,
@@ -32,7 +32,7 @@
     "flash_readback": false,
     "healthy_startup": false,
     "physical_entropy_strength_measured": false,
-    "validation_scope": "0.2.184 source is bound; current-version target and software checks are pending. Physical entropy quality and full original-machine fidelity are not established by these software checks."
+    "validation_scope": "0.2.185 source is bound; current-version target and software checks are pending. Physical entropy quality and full original-machine fidelity are not established by these software checks."
   },
   "casino_calibrated": false,
   "Nevada_approved": false,
