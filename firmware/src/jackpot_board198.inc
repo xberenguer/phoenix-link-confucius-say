@@ -29,7 +29,7 @@ void jackpotBadge207(uint32_t now,unsigned tier,int x,int y,bool wide,bool mirro
  for(int dy=-ry;dy<=ry;++dy)for(int dx=-rx;dx<=rx;++dx)
   if(dx*dx*ry*ry+dy*dy*rx*rx<=rx*rx*ry*ry)dot(cx+dx,cy+dy,0x0800,225);
  jackpotLetters153(source_badge_lettering153::word(tier),cx,y+(wide?10:6));
- jackpotLetters153(source_badge_lettering153::footer(tier),cx,y+(wide?22:17));
+ jackpotLetters153(source_badge_lettering153::footer(tier),cx,y+(wide?23:18));
 }
 void jackpotFrame198(uint32_t now,int x,int y,int w,int h){
  // Original topper uses a flat dark field behind the jackpot amounts.
@@ -91,10 +91,12 @@ unsigned jackpotFlow143(unsigned x,uint32_t now){
  return (jackpotFlame143(x,tick)*(255-fraction)+jackpotFlame143(x,tick+1)*fraction+127)/255;
 }
 void jackpotTopper207(uint32_t now){
- const auto& im=jackpot_brand207::image;constexpr int width=224,height=32,left=(W-width)/2;
+ const auto& im=jackpot_brand207::image();constexpr int width=224,height=32,left=(W-width)/2;
+ static_assert(jackpot_brand207::width==width&&jackpot_brand207::height==height,"Wordmark must be native size");
+ if(!im.rgb||!im.alpha){text("PHOENIX LINK",W/2,5,18,GOLD,1);return;}
  for(int c=0;c<width;++c){
   const unsigned flow=jackpotFlow143(unsigned(c/3),now);int top=-1;
-  for(int r=0;r<height;++r){const unsigned at=unsigned(r)*im.h/height*im.w+unsigned(c)*im.w/width;
+  for(int r=0;r<height;++r){const unsigned at=unsigned(r)*width+unsigned(c);
    if(!im.alpha[at])continue;
    const uint16_t pigment=im.rgb[at];const unsigned red=(pigment>>11)&31,green=(pigment>>5)&63,blue=pigment&31;
    const bool warm=red>15&&green>15&&green<red*2&&blue<12;

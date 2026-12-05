@@ -13,6 +13,12 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check release documentation, media and source synchronization
         run: python3 tools/verify_release.py
+      - name: Check lossless display materials and startup-cache failures
+        run: |
+          python3 tools/extend_major_material.py --check
+          python3 tools/generate_jackpot_brand.py --check
+          python3 tools/test_major_material.py
+          python3 tools/test_jackpot_brand.py
       - name: Install pinned PlatformIO in an isolated environment
         run: |
           python3 -m venv /tmp/phoenix-pio

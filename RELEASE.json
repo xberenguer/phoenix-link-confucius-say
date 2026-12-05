@@ -1,10 +1,10 @@
 {
-  "version": "0.2.180",
-  "runtime_fingerprint": "b7c8801b8150842d61129af747c7cde29df3cbc836a689fc908f2c6ff7cd2109",
+  "version": "0.2.181",
+  "runtime_fingerprint": "1c5a06ddac1ab65de6cbd32df03d4cd0a902db962a344e13b925ec32c48f35b9",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
-  "source_body_files": 176,
-  "source_total_files": 179,
+  "source_body_files": 177,
+  "source_total_files": 180,
   "source_acceptance": "Engineering qualification; no gaming-laboratory or Nevada approval",
   "original_casino_calibration": false,
   "actual_CSPRNG_infinite_horizon_return_qualified": false,
@@ -22,29 +22,30 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .180 images compiled and merged with source-bound assets. Separately, the private compact dual image passed physical StickS3 verification. The standalone images have not been flashed.",
-  "browser_version": "0.2.180",
-  "native_status_version": "0.2.180",
+  "native_validation": "Standalone .181 images compiled and merged with source-bound assets, but not flashed. The separate private compact dual image passed physical StickS3 flash/readback, lazy wordmark, public navigation and nonmutating rendering checks.",
+  "browser_version": "0.2.181",
+  "native_status_version": "0.2.181",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Major award source colors and staged lettering",
+  "status": "Native jackpot wordmark and readable badge spacing",
   "changes": [
-    "Restore the Major award\u2019s green cash and hollow-to-green title reveal during the existing fire sequence.",
-    "Use the already-shipped source currency-fire loop for the Major amount border.",
-    "Losslessly pack the existing filled title into the startup material cache; preserve Grand, Mini/Minor, financial logic, RNG and presentation clocks."
+    "Render the manufacturer Phoenix Link wordmark directly at the native 224 by 32 size instead of enlarging a smaller raster.",
+    "Give JACKPOT and BONUS captions a one-pixel gap beneath the prize names while preserving every glyph size.",
+    "Store the source wordmark losslessly in a checked first-open cache; preserve Major stages, money, RNG and presentation timing.",
+    "Avoid invisible fire work and reuse exact opacity/geometry lookup values without changing rendered pixels or phase clocks."
   ],
   "native_images": {
     "feature-assets.bin": {
       "bytes": 1572864,
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
-    "phoenix-confucius-sticks3.bin": {
-      "bytes": 6492048,
-      "sha256": "3ee4d67d61ea0cc0563d7aebf9d9c5115febb582b5a1f21fbbe0f9846202d13b"
-    },
     "phoenix-confucius-app.bin": {
-      "bytes": 6426512,
-      "sha256": "1b93fbeb4808d05f803a293c6b82c977750ae1b0fe644e9c167811896e5d4760"
+      "bytes": 6429760,
+      "sha256": "07b2088f26f2ba9ce14a24f21eea3b1bb3d36147991c7fe1d79b0a4feb00c83e"
+    },
+    "phoenix-confucius-sticks3.bin": {
+      "bytes": 6495296,
+      "sha256": "812aaf424f917c4c15adb76eb78d2b4b393c6fe99e3442decdad58e3bc169bcc"
     }
   },
   "validation": {
@@ -64,7 +65,7 @@
     "sha256": "66cafde2acb75b5dff626ebb1f3879016088a71d07b4addeabda66a4e9415081"
   },
   "native_build_provenance": {
-    "file": "docs/data/native-build-0.2.180.json",
-    "sha256": "20358ccd0bb6d708e2b80666e519b4383f7287712b60a500238591b0c4fdfbf5"
+    "file": "docs/data/native-build-0.2.181.json",
+    "sha256": "ebadf9d6bcf9f2867c802a70d8f4716f91f549dfeaf3eab0dc41ba868e522bde"
   }
 }

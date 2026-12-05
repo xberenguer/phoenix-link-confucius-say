@@ -1,0 +1,42 @@
+{
+  "source_url": "https://www.aristocratgaming.com/us/games/media_10dbb882628f3caf9f6b4abd5b543f70e9151c391.avif?width=2000&format=avif&optimize=medium",
+  "attribution": "Aristocrat Gaming official US promotional artwork; native letter isolation/resampling only.",
+  "original_file": "tools/sources/jackpot-brand207-official.avif",
+  "original_bytes": 142513,
+  "original_sha256": "65f7980a1abc9db936510bb7116c0ac9fc79a3109c0ab0c0b4e8d647167525ac",
+  "decoded_source_dimensions": [
+    1000,
+    1000
+  ],
+  "crop_xyxy": [
+    278,
+    217,
+    740,
+    283
+  ],
+  "crop_file": "tools/sources/jackpot-brand207-crop.rgb24.zlib",
+  "crop_encoding": "zlib-compressed RGB24,462x66,row-major",
+  "crop_decoded_bytes": 91476,
+  "crop_decoded_sha256": "c5121536ce338fe33a05a00dfad5e8a7ac643270051a76b19e932299072249f2",
+  "crop_packed_sha256": "fe47c439388f72ca56030ba00b4b2eaa0ddde19214c6bcc8d83da051bbe8f9cc",
+  "crop_source_verification": "Optional --verify-source decodes the archived AVIF with FFmpeg RGB24 and compares this exact crop.",
+  "native_dimensions": [
+    224,
+    32
+  ],
+  "resampling": "Uniform14/29scale; premultiplied-alpha area average; source warm RGB retained, no font recreation.",
+  "isolation": "r>=45,g>=10,r>=0.8*g,r>1.7*b,g>=0.85*b. Transparent cutouts reveal the dark board field; excludes blue matte and all cabinet screen/frame regions.",
+  "native_format": "Planar224x32RGB565little-endian followed by224x32alpha8;21504decoded bytes",
+  "native_sha256": "447e418106cbc6f8293011da5987cbdc7f685f4bb03884e44e049e88b7b78f25",
+  "native_fnv1a32": 1215780221,
+  "compression": {
+    "codec": "zlib stream, lossless",
+    "encoder": "zopfli",
+    "version": "0.4.3",
+    "numiterations": 15,
+    "blocksplitting": true,
+    "blocksplittingmax": 15,
+    "bytes": 14181,
+    "sha256": "8b6f0bd03bd3c2cf81c2c6227fb165efa45466c1659a10aab32d4f0be4a14d11"
+  }
+}
