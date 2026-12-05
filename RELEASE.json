@@ -1,10 +1,10 @@
 {
-  "version": "0.2.182",
-  "runtime_fingerprint": "e87d2fd319a813d1700501cf6101998c864acba4dbc309c071c0e6275c5c86de",
+  "version": "0.2.183",
+  "runtime_fingerprint": "38712a2bf8359da95413e4c79ffef4596484256966ce26f1e249acc5baad85e8",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
-  "source_body_files": 177,
-  "source_total_files": 180,
+  "source_body_files": 178,
+  "source_total_files": 181,
   "source_acceptance": "Engineering qualification; no gaming-laboratory or Nevada approval",
   "original_casino_calibration": false,
   "actual_CSPRNG_infinite_horizon_return_qualified": false,
@@ -22,15 +22,16 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .182 images compiled, not flashed. The private compact dual image passed physical flash/readback, runtime/material identity and cash/music diagnostic restoration checks. Complete Major lifecycle and new first-pickup rendering are covered separately by source-bound host tests.",
-  "browser_version": "0.2.182",
-  "native_status_version": "0.2.182",
+  "native_validation": "Standalone .183 images compiled and merged with source-bound assets; these standalone images have not been flashed. The private compact dual image was flashed and read back; two long voucher amounts, digit highlights and cancellation were verified on the target.",
+  "browser_version": "0.2.183",
+  "native_status_version": "0.2.183",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Original first-pickup cash-field presentation",
+  "status": "Voucher wording fits without overlapping ticket markings",
   "changes": [
-    "Keep the post-Major cash field empty until the first pickup lands, matching the original sequence.",
-    "Preserve the WINNER title and border, Grand base amount, pickup timing, committed awards and game logic."
+    "Fit voucher amount words by measured word boundaries and actual glyph ink, keeping the largest existing font that fits.",
+    "Keep the large numeric amount, ticket controls and credited value unchanged; avoid the side captions, validation column and digit-selection padding.",
+    "Correct three current-model documentation labels to W / 0x00020020."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -38,12 +39,12 @@
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
     "phoenix-confucius-app.bin": {
-      "bytes": 6429984,
-      "sha256": "34edad946f07414f2aeb307f0dc67d7e4cb245b40ca4d845ad3ed5ee0a737374"
+      "bytes": 6430304,
+      "sha256": "8f49958fc8eea314d51cfb01a3839808cc9a328f86fa7906c80cd594182ff8f7"
     },
     "phoenix-confucius-sticks3.bin": {
-      "bytes": 6495520,
-      "sha256": "b4bb6483a57cbcf238322ef849f513de45194d09295ee6761b77f15fec7956b1"
+      "bytes": 6495840,
+      "sha256": "5f11364319ecda0edec5e58c485d9443925a660ad2476bcad332534d1364e051"
     }
   },
   "validation": {
@@ -63,7 +64,7 @@
     "sha256": "66cafde2acb75b5dff626ebb1f3879016088a71d07b4addeabda66a4e9415081"
   },
   "native_build_provenance": {
-    "file": "docs/data/native-build-0.2.182.json",
-    "sha256": "a3ec224749176d87caa7d453554f821b810197495ffb625322ba0d45e2fa0a60"
+    "file": "docs/data/native-build-0.2.183.json",
+    "sha256": "885ca8d5de622c75dc9feec1033d5c762dd77b4fb269801881bd8820a1cb73c7"
   }
 }

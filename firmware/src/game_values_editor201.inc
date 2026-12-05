@@ -2,6 +2,7 @@
 // Engine setters own admission, entropy and atomic state changes.
 #include "bounded_decimal_editor121.h"
 #include "ticket_font142.h"
+#include "voucher_words_fit142.h"
 enum class CreditsPanel201:uint8_t {Credits,GameValues,CounterEditor,JackpotPicker,MoneyEditor,CreditVoucher};
 CreditsPanel201 creditsPanel201=CreditsPanel201::Credits;
 unsigned valuesItem201=0,jackpotItem201=0,editFocus201=0;
@@ -144,15 +145,17 @@ void drawCreditVoucher142(){
  // of a synchronized casino clock. Identifiers are display-only.
  const uint32_t seconds=voucherOpened142/1000;
  snprintf(meta,sizeof(meta),"11/16/2026  %02u:%02u:%02u  TICKET # %04u",unsigned(seconds/3600%24),unsigned(seconds/60%60),unsigned(seconds%60),unsigned(strtoul(voucherCode143+14,nullptr,10)));ticketText142(meta,120,71,5,ink,1);
- const auto words=ticketAmountWords142(editedValue201);std::string first=words,second;
- if(ticketWidth142(words.c_str(),6)>192){size_t split=words.size()/2;auto at=words.find_last_of(' ',split);if(at==std::string::npos)at=split;first=words.substr(0,at);second=words.substr(at+1);}
- ticketText142(first.c_str(),120,76,6,ink,1);if(!second.empty())ticketText142(second.c_str(),120,82,6,ink,1);
+ const auto words=ticketAmountWords142(editedValue201);
+ const auto layout=fitVoucherWords(words.c_str(),[](unsigned size,unsigned ch){return ticket_font142::glyph(size,ch);});
+ const auto first=words.substr(0,layout.split),second=layout.split==words.size()?std::string():words.substr(layout.split+1);
+ ticketText142(first.c_str(),layout.center,76,layout.size,ink,1);
+ if(!second.empty())ticketText142(second.c_str(),layout.center,82,layout.size,ink,1);
  char digits[16];snprintf(digits,sizeof(digits),"%09llu",(unsigned long long)editedValue201);
  unsigned start=voucherFirstDigit142();if(editFocus201<start)start=editFocus201;
  std::string amount="$";int offsets[9]={};int width=ticketWidth142("$",18);
  for(unsigned i=start;i<9;++i){if(i==7){amount+='.';width+=ticketWidth142(".",18);}offsets[i]=width;const char glyph[2]={digits[i],0};amount+=digits[i];width+=ticketWidth142(glyph,18);if(i<6&&(6-i)%3==0){amount+=',';width+=ticketWidth142(",",18);}}
  const int left=(W-width)/2;ticketText142(amount.c_str(),left,88,18,ink);
- if(editFocus201<9){const char glyph[2]={digits[editFocus201],0};const int x=left+offsets[editFocus201],w=ticketWidth142(glyph,18);fill(x,87,w,20,0xe71c);ticketText142(glyph,x,88,18,ink);fill(x,107,w,1,ink);}
+ if(editFocus201<9){const char glyph[2]={digits[editFocus201],0};const int x=left+offsets[editFocus201],w=ticketWidth142(glyph,18);fill(x,88,w,19,0xe71c);ticketText142(glyph,x,88,18,ink);fill(x,107,w,1,ink);}
  ticketText142("Void after 180 days",31,110,5,ink);ticketText142("MACHINE # 0142",208,110,5,ink,2);
  fill(0,117,W,18,0x0923);
  if(editFocus201==9)rect(18,118,128,11,0xe585);if(editFocus201==10)rect(160,118,65,11,0xe585);

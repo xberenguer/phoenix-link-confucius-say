@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.2.183
+
+- Fit voucher amount words by measured word boundaries and actual glyph ink, keeping the largest existing font that fits.
+- Keep the large numeric amount, ticket controls and credited value unchanged; avoid the side captions and validation column. Keep digit-selection padding below the written-out amount.
+- Correct current-model documentation labels to W / 0x00020020 and distinguish the remaining Grand presentation gaps from authenticated family footage.
+
 ## 0.2.182
 
 - Keep the post-Major cash field empty until the first pickup lands, matching the original sequence.
