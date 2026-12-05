@@ -1,11 +1,11 @@
 {
-  "source_version": "0.2.179",
+  "source_version": "0.2.180",
   "engine_model": "0x00020020",
   "model_label": "W:1887 boundary / retained Grand prices",
   "source_engine_sha256": "0b07784e0bad56f30b2f3fa0a8c50ab36a35f0be364818c95829eebe46a22ff2",
   "source_cabinet_profile_sha256": "af3599df21043ef3fcd1b2c88a1bae41bd9a30de6f629fdabab8cf211da1b6e0",
-  "source_build_version_sha256": "6710230f876e8ba68530f6c3493aab36613a9f8a44152bf9056d731758b916fb",
-  "source_runtime_identity_sha256": "6c0f111880fd5ce0e0252fc5e42b5763a40751be436db54c891430a9299162a5",
+  "source_build_version_sha256": "f2ae88a1c5edf7413c2620a50bd634eb21650bc195c82a343fd14c7c9073840b",
+  "source_runtime_identity_sha256": "7fe6c48900b00d584d1bc0cb6f3dc6a378124a70f3983731ac7145e6bf906bd8",
   "source_static_grand_table_sha256": "1af0666d0d46a54580d866799be660f0e75c0c386a3b61fd4f63a9c8c9deaef6",
   "exporter_sha256": "d29582df3e5d5f6e93edb76e77e28008488926801fcb2ebcb14dbbc1761c5300",
   "scope": "Current compiled local simulator reference, not recovered casino PAR. 780 internal evaluator profiles, 55 standard menu offers and22 high-limit offers. Price and geometry observations retain their scoped evidence; unobserved profiles remain local.",
@@ -39,7 +39,7 @@
   "status": "Current compiled implementation; Engine-derived datasets include both exposed menu decks.",
   "no_personal_state_or_device_identifiers": true,
   "source_qualification": "Engineering source binding; ideal-uniform fixed-profile/default-jackpot/funded/no-Lucky full-cycle references are separate from casino calibration, physical entropy quality and finite runtime/source failure.",
-  "runtime_fingerprint": "809f903461586065908c0b04c05e26d71da60b423e1782dd01b09aa17a190b27",
+  "runtime_fingerprint": "b7c8801b8150842d61129af747c7cde29df3cbc836a689fc908f2c6ff7cd2109",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "geometry_matches_by_line_count": {
     "5": 1,

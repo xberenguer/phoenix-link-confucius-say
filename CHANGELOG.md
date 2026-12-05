@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.2.180
+
+- Restore the Major award’s green cash and hollow-to-green title reveal during the existing fire sequence.
+- Use the already-shipped source currency-fire loop for the Major amount border.
+- Losslessly pack the existing filled title into the startup material cache; preserve Grand, Mini/Minor, financial logic, RNG and presentation clocks.
+
 ## 0.2.179
 
 - Restore 220 as the maximum brightness on StickS3 and start each session at that setting.

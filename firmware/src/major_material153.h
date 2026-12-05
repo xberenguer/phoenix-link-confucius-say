@@ -14,6 +14,10 @@
 // immutable native samples decode into external RAM, leaving frame rendering
 // allocation-free. A failed cache is never exposed to a decoder.
 namespace major_material153 {
+static_assert(major_material153_data::fillStride==3&&
+ major_material153_data::fillOffset+major_material153_data::fillWidth*
+ major_material153_data::fillHeight*major_material153_data::fillStride==major_material153_data::decodedBytes,
+ "Filled title must occupy the checked bank tail");
 inline uint8_t* cache=nullptr;
 inline bool checked=false;
 inline uint32_t decodedHash=0;
@@ -54,4 +58,6 @@ inline bool init(){
  cache=output;return true;
 }
 inline const uint8_t* bytes(){return cache;}
+// RGB565 little-endian, alpha; only the fully validated startup cache is exposed.
+inline const uint8_t* filled(){return cache?cache+major_material153_data::fillOffset:nullptr;}
 }

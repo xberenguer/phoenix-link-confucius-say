@@ -66,3 +66,9 @@ The [Palms Confucius Say recording](https://www.youtube.com/watch?v=mBcjPK63KW4)
 ## Recorded counter and queued-feature behavior
 
 In the same [1¢ / 50-line / 5× recording at 7:54](https://www.youtube.com/watch?v=nJhRBm39t34&t=474s), a seven-Phoenix natural Hold and a separate meter award are both owed. The [queued Hold starts empty](https://www.youtube.com/watch?v=nJhRBm39t34&t=546s), and [another meter award queues during it](https://www.youtube.com/watch?v=nJhRBm39t34&t=558s). Visible endpoint readings agree with new arrivals counting once: 122 + 6 = 128; 159 + 12 = 171; and 171 + 14 = 185. Those observations support the implemented queue/counting rules; edited gaps and selected outcomes prevent estimating a casino trigger distribution from this upload.
+
+## Major award colors and reveal
+
+The Confucius Say recording by Slot Trippers shows a [hollow flaming title and empty amount field](https://www.youtube.com/watch?v=l874jFsUyV8&t=360s), then [green cash](https://www.youtube.com/watch?v=l874jFsUyV8&t=370s), and finally the [green-filled MAJOR title with coins](https://www.youtube.com/watch?v=l874jFsUyV8&t=375s). The Major presentation follows these stages using its existing fitted phase clock. This does not change the committed award or the game’s probabilities.
+
+The existing lettering, currency glyphs and registered fire excerpt were reconstructed from [General Tso footage](https://www.youtube.com/watch?v=XnCGvWkNlRg). That is family corroboration, rather than a recovered Confucius graphics ROM. The filled lettering is stored losslessly alongside the original cached material; the original title and border excerpts remain byte-identical after decoding. Grand retains the gold WINNER treatment seen in the manufacturer’s promo. Separate full-screen Mini/Minor celebrations are not inferred from their reel badges.

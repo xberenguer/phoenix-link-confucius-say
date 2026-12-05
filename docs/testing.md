@@ -57,3 +57,9 @@ Additional cases continue complete rounds and queued features, check accounting-
 Run `python3 tools/verify_release.py` before publishing. CI runs the same check. It rejects mismatched release/data/demo versions, changed or stale gallery source pins, missing or altered images, unreadably small image files, broken local links and private development paths. The gallery and showcase media are catalogued with current source versions and SHA-256 hashes.
 
 This catches synchronization errors; it does not establish original-machine fidelity or prove natural-play provenance by itself. Review the capture records, visible reel continuity, animation timing and guide wording as well.
+
+## Major material cache and presentation
+
+Run `python3 tools/test_major_material.py` to check the complete legacy material prefix, the exact green title pixels, checked cache access and failure cases. `python3 tools/extend_major_material.py --check` verifies the generated bank without modifying it. The filled face adds 14,128 compressed bytes and 31,104 bytes to the existing startup allocation; rendering does not allocate another frame cache.
+
+Presentation review compares the existing reveal boundaries, cash appearance and unsigned-clock rollover using engineering fixtures. It checks that non-Major frames, financial state, action counts and entropy requests remain unchanged. These fixtures are labelled separately from naturally reached gameplay captures and do not establish original-machine timing or outcome frequency.

@@ -1792,7 +1792,7 @@ void awardPanel(uint32_t elapsed){
   const auto amount=jackpotBoardMoney207(namedAward(),2);unsigned size=20;
   for(unsigned candidate:{20u,16u,10u}){size=candidate;if(wideCashWidth112(amount.c_str(),size)<=164)break;}
   const int right=120+wideCashWidth112(amount.c_str(),size)/2,y=73+(20-int(size))/2;
-  sourceCashText153(amount.c_str(),right,y,size,0xffac);
+  sourceCashText153(amount.c_str(),right,y,size);
  }
  // Existing phase clocks and moving Phoenix paths remain untouched. The
  // amount is green when it first appears, independently of the title fill.
