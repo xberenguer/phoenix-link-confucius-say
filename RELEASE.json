@@ -1,6 +1,6 @@
 {
   "version": "0.2.181",
-  "runtime_fingerprint": "1c5a06ddac1ab65de6cbd32df03d4cd0a902db962a344e13b925ec32c48f35b9",
+  "runtime_fingerprint": "f5676748b8713bd2bbcb49fccb3eaa3d97e7a5a254a670250020665831b33ae6",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
   "source_body_files": 177,
@@ -22,7 +22,7 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .181 images compiled and merged with source-bound assets, but not flashed. The separate private compact dual image passed physical StickS3 flash/readback, lazy wordmark, public navigation and nonmutating rendering checks.",
+  "native_validation": "Standalone .181 images compiled and merged with source-bound assets, but not flashed. The final private compact dual image passed physical flash/readback and first-open/reopen display checks. Rendering timing was measured on the earlier .181 image with identical normal Major renderer source; the final fallback revision was not rebenchmarked.",
   "browser_version": "0.2.181",
   "native_status_version": "0.2.181",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
@@ -41,11 +41,11 @@
     },
     "phoenix-confucius-app.bin": {
       "bytes": 6429760,
-      "sha256": "07b2088f26f2ba9ce14a24f21eea3b1bb3d36147991c7fe1d79b0a4feb00c83e"
+      "sha256": "bf06f1480ce0e40ae6ee9a367d36ede3b808d66555ad0cd90bc3ce8b2461db3d"
     },
     "phoenix-confucius-sticks3.bin": {
       "bytes": 6495296,
-      "sha256": "812aaf424f917c4c15adb76eb78d2b4b393c6fe99e3442decdad58e3bc169bcc"
+      "sha256": "6d629f12a96e33519e5f3f737f9a1b09ba8230a1016eff3c134a841818c14121"
     }
   },
   "validation": {
@@ -66,6 +66,6 @@
   },
   "native_build_provenance": {
     "file": "docs/data/native-build-0.2.181.json",
-    "sha256": "ebadf9d6bcf9f2867c802a70d8f4716f91f549dfeaf3eab0dc41ba868e522bde"
+    "sha256": "d1ca5389df5af82ac6474c925071aa24b34eef0ca2353cd47106d0b139c46649"
   }
 }

@@ -93,7 +93,7 @@ unsigned jackpotFlow143(unsigned x,uint32_t now){
 void jackpotTopper207(uint32_t now){
  const auto& im=jackpot_brand207::image();constexpr int width=224,height=32,left=(W-width)/2;
  static_assert(jackpot_brand207::width==width&&jackpot_brand207::height==height,"Wordmark must be native size");
- if(!im.rgb||!im.alpha){text("PHOENIX LINK",W/2,5,18,GOLD,1);return;}
+ if(!im.rgb||!im.alpha){text("PHOENIX LINK",W/2,5,16,GOLD,1);return;}
  for(int c=0;c<width;++c){
   const unsigned flow=jackpotFlow143(unsigned(c/3),now);int top=-1;
   for(int r=0;r<height;++r){const unsigned at=unsigned(r)*width+unsigned(c);

@@ -1,10 +1,10 @@
 {
   "version": "0.2.181",
-  "runtime": "1c5a06ddac1ab65de6cbd32df03d4cd0a902db962a344e13b925ec32c48f35b9",
+  "runtime": "f5676748b8713bd2bbcb49fccb3eaa3d97e7a5a254a670250020665831b33ae6",
   "artifacts": {
     "PROVENANCE.json": {
       "bytes": 20315,
-      "sha256": "fb8bca99c59eb0cc4b3d63f2ea22f5ff11e907ba51bc95a93ee9f69fa0e802fa"
+      "sha256": "4f8fa9edd501fb6de8714add5ce35d8e4972ebb5516368218d90030f7d9a1958"
     },
     "THIRD_PARTY_LICENSES.txt": {
       "bytes": 37000,
@@ -31,12 +31,12 @@
       "sha256": "dfa25ab2bb40cca0edfea669dd13f729b196d5fa782434baf9ad0e313ff9113f"
     },
     "phoenix.wasm": {
-      "bytes": 5721713,
-      "sha256": "27b3d7d45db178f76fe45f11e0234e3fbf430a2788283d35002bfbba3eec63ef"
+      "bytes": 5721631,
+      "sha256": "8e5366addb7b018a643ab410696e5d5878179887a37282ad56f90786b74645dc"
     },
     "source-config.js": {
       "bytes": 220,
-      "sha256": "db1b067ec8c6ef4dcce3bde20b7518f5c9b6c8a9c050dc1028bae3644aa29c76"
+      "sha256": "f59a0b094cfe37e96af3c6f44646f7205b0255c30d7736f3575909a0ea4215e4"
     },
     "style.css": {
       "bytes": 3835,
@@ -44,7 +44,7 @@
     },
     "sw.js": {
       "bytes": 1742,
-      "sha256": "a8d548f636ff9d25f09be29ababab2433566842989f64f1eea263c212fa97088"
+      "sha256": "eb9397a2d771aa00cac15cd925236a980bb90148e59d39f52dd2a16ba9129185"
     }
   },
   "note": "This manifest excludes itself to avoid a circular digest. The deployment gate verifies all other bundle files and source/adapter pins."

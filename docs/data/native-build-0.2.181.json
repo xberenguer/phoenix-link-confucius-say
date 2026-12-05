@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
   "version": "0.2.181",
+  "local_revision": "r2",
   "status": "SOFTWARE_READY_UNPUBLISHED_STANDALONE_IMAGES",
   "source_identity": "Exact source hashes bind this locally built candidate; no published release is implied.",
-  "runtime_fingerprint": "1c5a06ddac1ab65de6cbd32df03d4cd0a902db962a344e13b925ec32c48f35b9",
+  "runtime_fingerprint": "f5676748b8713bd2bbcb49fccb3eaa3d97e7a5a254a670250020665831b33ae6",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "source_pins": {
     "arrival_scene_qa.h": "f5db802fa3c78b7ce57765137b8c5a4dea97531122a46b0785d8fc0fd12bf542",
@@ -84,7 +85,7 @@
     "hold_opening31.h": "1841465cc75e100df406ad3e66b6a5e75cfd2985b34fd5f69f2469719da76626",
     "hold_winner.h": "edd30ad6fef38e322909b8acef95660c6b91fd3ed5c6a16830a18eaf7f538ced",
     "immutable_pcm_loop89.h": "5a174565bb958b98bc97e45f058680b0091a541349a99db61827fcb85ffc7166",
-    "jackpot_board198.inc": "b3f80692ed2229ec530223f88014a51d4ef05b9e040d8002aeae5b40ffe4188f",
+    "jackpot_board198.inc": "1fdff00dbd9284848673a2f03e812a0589aba3cac5129493708895e59c50d606",
     "jackpot_brand207.h": "1ee74a3b2dd3b679d71a52bd523e3f6efbb865cca70292ab900d60d8306dfe9d",
     "jackpot_brand207_data.h": "43290b9e6245718694d1806f167a5dc890829e5da275b09f5d423494a457c565",
     "landing_cues.h": "8e978c9b3409b051cd1e8a9f091a93b86c2acf5df3fb75cec15d5c5460afb506",
@@ -93,7 +94,7 @@
     "major_material153.h": "282aa2e3f360e56ab6625915abe6bfc0b8fd5e34ea06f5754e46144d1db27d61",
     "major_material153_data.h": "66a7342a1b3f1020700cefb2bd064e0400a0865ea10960c0bd0465346d7f90fe",
     "major_title112_data.h": "e75772a92c3acd0e7efe4d7a28a74779c8de9e93df0d44acfa2bb62d2dc4a68e",
-    "math_runtime_identity.h": "9e0406f49b00a868ee15f008eeffb2041da2a359b03fd58c2ccc58d1cde6211f",
+    "math_runtime_identity.h": "bb9ec372241875a0d6d4bbec7af8cba39ba3262a656f67fabce9906369cee8a1",
     "meter_font.h": "d357ced3c07dbda3ed0621afed5615686fcb82c7541200ab1fa2c808489ed1a4",
     "money_math.h": "af304bc8f1b6586e88ca6c0771a921278d5ce69d710bcb4b7b7aa6c490236c0a",
     "mp3_fp_policy.h": "c078ad98bad27e340aed58132bc4325d7e817b8581bb8fa330ef207823909210",
@@ -187,7 +188,7 @@
     "wisdom_free_caption29.inc": "7e54425d7ac004b84194e3f1cc0cc9bd95fd339a99e86c85804c5f383e099bf7",
     "wisdom_lower_win88.h": "8808489a9a09700b55d32a729c9c14ec08d48eff29e4f2afdb517efa21764dec"
   },
-  "stock_elf_sha256": "706c4961243fffa1f1aa171ac4ebbb16496f3acb85e3af85f9385f8327268b2b",
+  "stock_elf_sha256": "c87e40574a9306a44e388747db08ba690878a82cb30503a6f73ed1c3af5b3565",
   "stock_binary_embeds_matching_elf_sha256": true,
   "standalone_runtime_source_recompiled_for_packaging": false,
   "standalone_app_embedded_checksum_and_image_sha256_valid": true,
@@ -209,11 +210,11 @@
     },
     "phoenix-confucius-app.bin": {
       "bytes": 6429760,
-      "sha256": "07b2088f26f2ba9ce14a24f21eea3b1bb3d36147991c7fe1d79b0a4feb00c83e"
+      "sha256": "bf06f1480ce0e40ae6ee9a367d36ede3b808d66555ad0cd90bc3ce8b2461db3d"
     },
     "phoenix-confucius-sticks3.bin": {
       "bytes": 6495296,
-      "sha256": "812aaf424f917c4c15adb76eb78d2b4b393c6fe99e3442decdad58e3bc169bcc"
+      "sha256": "6d629f12a96e33519e5f3f737f9a1b09ba8230a1016eff3c134a841818c14121"
     }
   },
   "layout": {
@@ -231,22 +232,31 @@
   "device_access_by_packager": false,
   "separate_private_dual_device_validation": {
     "version": "0.2.181",
-    "phoenix_image_sha256": "9a00d7d64cefdd4d27786434d934b923c88444f3cd13a6fee8d28da9f9233b96",
+    "runtime": "f5676748b8713bd2bbcb49fccb3eaa3d97e7a5a254a670250020665831b33ae6",
+    "revision": "Final unpublished fallback correction",
+    "phoenix_image_sha256": "7256127539f5c39771036fb435fa2b4bb02ea0c774f03875217969b1ad8faf54",
     "device_flash_md5_verified": true,
     "flash_outside_phoenix_unchanged": true,
-    "partition_sha256": "404c63a127af7421b083b46c549ad998042c67660db0afc524576a175424292c",
+    "startup_choice_preserved": true,
     "brand_bytes": 21504,
     "brand_fnv": 1215780221,
     "first_open_and_reopen_verified": true,
-    "framebuffer_sha256": "31090fce9272d9ae363a50840969313a7a300c020ff577750753acdd0b812972",
-    "benchmark_frames": 1015,
-    "engine_and_renderer_restored": true,
+    "money_actions_rng_unchanged": true,
     "entropy_capture_count_before_after": [
       3,
       3
     ],
-    "loop_stack_low_water_bytes": 1528,
-    "major_timing_comparison": {
+    "fallback_font_native_sanitizer_and_pixel_check": true,
+    "framebuffer_capture_repeated_on_final_r2": false,
+    "scope": "Final compact dual image physically flashed and its normal public UI/cache checked; failure fallback checked on host. Standalone images not flashed. Prior rendering timing is explicitly identified separately."
+  },
+  "rendering_performance_evidence": {
+    "measured_image_sha256": "9a00d7d64cefdd4d27786434d934b923c88444f3cd13a6fee8d28da9f9233b96",
+    "measured_runtime": "1c5a06ddac1ab65de6cbd32df03d4cd0a902db962a344e13b925ec32c48f35b9",
+    "measured_on_final_r2_image": false,
+    "same_fire_renderer_source_sha256": "aba34c1b95b72b849899b83257aa9da2c8f96c5feb582c2b2674ec8f14ffb010",
+    "normal_major_pixels_equal_in_native_comparison": true,
+    "timing": {
       "scope": "Same production nonmutating diagnostic, 24 Major poses; two .180 baseline runs and one .181 run, not a live-game FPS measurement.",
       "baseline_renderer_total_us_mean": 848504.5,
       "new_renderer_total_us": 756909,
@@ -260,15 +270,14 @@
       },
       "baseline_files": [
         {
-          "label": "0.2.180 native baseline 1",
-          "sha256": "e1907dae8521316dfea6a0adcf478dc54b97c2b2c4d6466a0993fedf7cd8b20c"
+          "sha256": "e1907dae8521316dfea6a0adcf478dc54b97c2b2c4d6466a0993fedf7cd8b20c",
+          "file_label": "0.2.180 native baseline 1"
         },
         {
-          "label": "0.2.180 native baseline 2",
-          "sha256": "3c9974039f100f5bd5820886c4b4b0ffa941394bbdd94006dbe65b6bac5981e2"
+          "sha256": "3c9974039f100f5bd5820886c4b4b0ffa941394bbdd94006dbe65b6bac5981e2",
+          "file_label": "0.2.180 native baseline 2"
         }
       ]
-    },
-    "scope": "Private dual boot tested on the identified Stick; standalone images not flashed. No original-machine, speaker-output or entropy-quality certification implied."
+    }
   }
 }

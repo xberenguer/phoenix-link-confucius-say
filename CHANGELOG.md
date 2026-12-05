@@ -3,7 +3,7 @@
 ## 0.2.181
 
 - Render the manufacturer Phoenix Link wordmark directly at the native 224 by 32 size instead of enlarging a smaller raster.
-- Give JACKPOT and BONUS captions a one-pixel gap beneath the prize names while preserving every glyph size.
+- Give JACKPOT and BONUS captions a one-pixel gap beneath the prize names while preserving every glyph size. Use a supported, larger font for the low-memory wordmark fallback.
 - Store the source wordmark losslessly in a checked first-open cache; preserve Major stages, money, RNG and presentation timing.
 - Avoid invisible fire work and reuse exact opacity/geometry lookup values without changing rendered pixels or phase clocks. The 24-pose Stick test used 11% less Major rendering time; its slowest tested frame improved 20%.
 
