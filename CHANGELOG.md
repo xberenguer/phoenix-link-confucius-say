@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.2.182
+
+- Keep the post-Major cash field empty until the first pickup lands, matching the original sequence.
+- Preserve the WINNER title and border, Grand base amount, pickup timing, committed awards and game logic.
+
 ## 0.2.181
 
 - Render the manufacturer Phoenix Link wordmark directly at the native 224 by 32 size instead of enlarging a smaller raster.

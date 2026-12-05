@@ -45,6 +45,10 @@ bool drawHoldCenterWinner89(uint32_t now){
   dot(x,y-2,color,18);dot(x,y+2,color,18);
  });
  counter_fire89::draw(now,31,208,26,[](int x,int y,uint16_t color,unsigned a){dot(x,y+71,color,a);});
+ // Post-Major cash starts with an empty field until the first pickup lands.
+ // Grand retains its already-awarded base amount throughout this stage.
+ if(phase==Phase::Collect&&collectionNamedDone&&!engine.presentation.grandAwarded&&
+    !collectedAt(now-phaseAt))return true;
  const int right=(W+wideCashWidth112(value.c_str(),size))/2,y=73+(20-int(size))/2;
  sourceCashText153(value.c_str(),right,y,size,0xffac);
  return true;

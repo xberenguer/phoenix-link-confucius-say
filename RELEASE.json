@@ -1,6 +1,6 @@
 {
-  "version": "0.2.181",
-  "runtime_fingerprint": "f5676748b8713bd2bbcb49fccb3eaa3d97e7a5a254a670250020665831b33ae6",
+  "version": "0.2.182",
+  "runtime_fingerprint": "e87d2fd319a813d1700501cf6101998c864acba4dbc309c071c0e6275c5c86de",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
   "source_body_files": 177,
@@ -22,17 +22,15 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .181 images compiled and merged with source-bound assets, but not flashed. The final private compact dual image passed physical flash/readback and first-open/reopen display checks. Rendering timing was measured on the earlier .181 image with identical normal Major renderer source; the final fallback revision was not rebenchmarked.",
-  "browser_version": "0.2.181",
-  "native_status_version": "0.2.181",
+  "native_validation": "Standalone .182 images compiled, not flashed. The private compact dual image passed physical flash/readback, runtime/material identity and cash/music diagnostic restoration checks. Complete Major lifecycle and new first-pickup rendering are covered separately by source-bound host tests.",
+  "browser_version": "0.2.182",
+  "native_status_version": "0.2.182",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Native jackpot wordmark and readable badge spacing",
+  "status": "Original first-pickup cash-field presentation",
   "changes": [
-    "Render the manufacturer Phoenix Link wordmark directly at the native 224 by 32 size instead of enlarging a smaller raster.",
-    "Give JACKPOT and BONUS captions a one-pixel gap beneath the prize names while preserving every glyph size.",
-    "Store the source wordmark losslessly in a checked first-open cache; preserve Major stages, money, RNG and presentation timing.",
-    "Avoid invisible fire work and reuse exact opacity/geometry lookup values without changing rendered pixels or phase clocks."
+    "Keep the post-Major cash field empty until the first pickup lands, matching the original sequence.",
+    "Preserve the WINNER title and border, Grand base amount, pickup timing, committed awards and game logic."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -40,12 +38,12 @@
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
     "phoenix-confucius-app.bin": {
-      "bytes": 6429760,
-      "sha256": "bf06f1480ce0e40ae6ee9a367d36ede3b808d66555ad0cd90bc3ce8b2461db3d"
+      "bytes": 6429984,
+      "sha256": "34edad946f07414f2aeb307f0dc67d7e4cb245b40ca4d845ad3ed5ee0a737374"
     },
     "phoenix-confucius-sticks3.bin": {
-      "bytes": 6495296,
-      "sha256": "6d629f12a96e33519e5f3f737f9a1b09ba8230a1016eff3c134a841818c14121"
+      "bytes": 6495520,
+      "sha256": "b4bb6483a57cbcf238322ef849f513de45194d09295ee6761b77f15fec7956b1"
     }
   },
   "validation": {
@@ -65,7 +63,7 @@
     "sha256": "66cafde2acb75b5dff626ebb1f3879016088a71d07b4addeabda66a4e9415081"
   },
   "native_build_provenance": {
-    "file": "docs/data/native-build-0.2.181.json",
-    "sha256": "d1ca5389df5af82ac6474c925071aa24b34eef0ca2353cd47106d0b139c46649"
+    "file": "docs/data/native-build-0.2.182.json",
+    "sha256": "a3ec224749176d87caa7d453554f821b810197495ffb625322ba0d45e2fa0a60"
   }
 }

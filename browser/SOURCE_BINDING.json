@@ -1,9 +1,9 @@
 {
-  "version": "0.2.181",
-  "runtime": "f5676748b8713bd2bbcb49fccb3eaa3d97e7a5a254a670250020665831b33ae6",
+  "version": "0.2.182",
+  "runtime": "e87d2fd319a813d1700501cf6101998c864acba4dbc309c071c0e6275c5c86de",
   "mathFamily": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "engineeringAccepted": true,
-  "acceptanceMeaning": "Source-bound jackpot information-board update using native-resolution manufacturer artwork; visual fixtures, software checks, target fit and physical display verification have separate scopes.",
+  "acceptanceMeaning": "Source-bound first-pickup display correction. Full production phase flow, native rendering, target fit and physical validation have separate evidence scopes.",
   "sourcePins": {
     "arrival_scene_qa.h": "f5db802fa3c78b7ce57765137b8c5a4dea97531122a46b0785d8fc0fd12bf542",
     "audio.cpp": "93ad88d7b087bb5ab649e5ea84d3cd010b820fde0fc933f69a5770ed9f3b747d",
@@ -24,7 +24,7 @@
     "award_music_seek.h": "27619c08cb605f02fe7fe0503fe0de3452a7f7e6473e2d9d34e7a7466ce5eac4",
     "bell_art.h": "c7d1be6d968f3eba54d11113b2849c8a45151debfa5a0871b9de200e46bf4d34",
     "bounded_decimal_editor121.h": "1c477b5355b62a71f2b8751b4ee2d40b11fd33b189013e252cdd29d0bbcc9821",
-    "build_version.h": "c90e00badc01769790e6a75d9c02a6c2d1f2be07ba4afbcb65b63c589c9b822f",
+    "build_version.h": "50fc3de0a132f9dd59ecb005378d3b4b9042c6bd9be61fd1802d27ff6f52aeaf",
     "cabinet_profile.h": "af3599df21043ef3fcd1b2c88a1bae41bd9a30de6f629fdabab8cf211da1b6e0",
     "cabinet_sage_cg.h": "b791203f4bdcef06c21b21c7f3e08b2bfd586f940fb0964e831a3b597fce0a0b",
     "cabinet_scene145.h": "999a9fd5d09757a93884748951c945512b6c72186289a02ef253c67bb3513a3f",
@@ -78,7 +78,7 @@
     "gold_burn.h": "f808a860a36bd59571cc51adbb0b15c4a053b24d72fa79f3736eed57de60c553",
     "grey_button.h": "ae4c7cc07a1cff20c180f0429859b90530133d3f49fd2a9ca8cd8de49a79306c",
     "hold_center_body89.h": "d3b46ae0a30879c23253aa3b97b441858b09f4ede67d3737c7c10fa2090d9294",
-    "hold_center_winner89.inc": "7198d36046fc9956bcb9691b013131f05b4e7f69b5d39bfc6491cb0660125298",
+    "hold_center_winner89.inc": "1c78c43e4ef4f8e9d41f6ebfa02878051dc0f100dc685f69fda9a0cd191ae34d",
     "hold_initial_counter67.h": "697d40f2d93ffed7e6bb6ff2f189d1d2f0d1a4b1e2846dd6d1d6ae7eb9047b07",
     "hold_opening31.h": "1841465cc75e100df406ad3e66b6a5e75cfd2985b34fd5f69f2469719da76626",
     "hold_winner.h": "edd30ad6fef38e322909b8acef95660c6b91fd3ed5c6a16830a18eaf7f538ced",
@@ -92,7 +92,7 @@
     "major_material153.h": "282aa2e3f360e56ab6625915abe6bfc0b8fd5e34ea06f5754e46144d1db27d61",
     "major_material153_data.h": "66a7342a1b3f1020700cefb2bd064e0400a0865ea10960c0bd0465346d7f90fe",
     "major_title112_data.h": "e75772a92c3acd0e7efe4d7a28a74779c8de9e93df0d44acfa2bb62d2dc4a68e",
-    "math_runtime_identity.h": "bb9ec372241875a0d6d4bbec7af8cba39ba3262a656f67fabce9906369cee8a1",
+    "math_runtime_identity.h": "c51901b51822d3185ebc2757520b02fd9f351705bdb800bcdffefbe9572748fc",
     "meter_font.h": "d357ced3c07dbda3ed0621afed5615686fcb82c7541200ab1fa2c808489ed1a4",
     "money_math.h": "af304bc8f1b6586e88ca6c0771a921278d5ce69d710bcb4b7b7aa6c490236c0a",
     "mp3_fp_policy.h": "c078ad98bad27e340aed58132bc4325d7e817b8581bb8fa330ef207823909210",
@@ -187,7 +187,7 @@
     "wisdom_lower_win88.h": "8808489a9a09700b55d32a729c9c14ec08d48eff29e4f2afdb517efa21764dec"
   },
   "sourceBodyFiles": 177,
-  "sourceAcceptanceReceiptSHA256": "eabb987e187bd85c17c4d4ffda2811b4a2d950c27d6bb05bebc0ebf3b168a516",
+  "sourceAcceptanceReceiptSHA256": "797bb9f27621c974b69b71ac64199faee9ee82240e8d1cab8a8c6efe1f126521",
   "assets": {
     "feature_music.mp3": {
       "sha256": "ff6fb76c36e0b08779a1fa864ac1495cf43c19cada1bb5c70f8bdef85ea5ad01",
