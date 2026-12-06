@@ -75,6 +75,15 @@ bool audioCompletionReady();
 // finishHoldMusic keeps the already-selected terminal Hold bed until this
 // cue window, then waits for lane6's stop fence before queuing its live tail.
 void audioSetCompletionCue(bool active,uint32_t elapsedMs,bool finishHoldMusic=false);
+// Source-bound long entry window (WisdomThreeStart or FreeStart). Admission
+// is not speaker onset: a new busy-lane request waits and starts at sample0.
+// Publish the unchanged visual elapsed each game frame. Menu/audition time
+// is parked; mute/zero-volume time advances with that visual clock. Resume
+// submits the remaining source with a small ramp prefix, never the full cue.
+// Repeated idle-output rejections cancel after3s of visual time; ordinary
+// busy-lane deferral is not a failure and does not start that timeout.
+// active=false closes the current window regardless of the cue argument.
+bool audioSetEntryCueWindow(AudioCue cue,bool active,uint32_t elapsedMs);
 bool audioTestFeatureMusic();
 // Audition one complete reconstructed Twin phrase; no game-state change.
 bool audioTestTwinMusic();

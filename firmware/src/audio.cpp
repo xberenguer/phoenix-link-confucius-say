@@ -39,9 +39,40 @@ uint8_t musicLevel=0;
 uint8_t musicFadeLevel=180;
 uint16_t musicGainQ8=0;
 bool musicTesting=false,musicSuppressed=false;
+bool jingleAudition=false;
 int16_t* completionScratch=nullptr;size_t completionScratchFrames=0;
 bool completionActive=false,completionDelivered=false;uint32_t completionElapsed=0;
 bool completionFencePending=false;uint32_t completionFenceTicket=0,completionClock=0,completionFenceElapsed=0;
+struct EntryWindow {
+ AudioCue cue=AudioCue::Count;
+ bool active=false,timeline=false,delivered=false,voice=false,refresh=false,tailPending=false,cancelled=false,failing=false;
+ uint32_t elapsed=0,anchor=0,tailOffset=0,failureAt=0;
+};
+EntryWindow entry;
+// Only voice4 borrows this prefix, and it is never rewritten until that
+// voice is idle. The rest remains the immutable registered source PCM.
+alignas(4) int16_t entryRamp[192]{};
+void parkEntry(){
+ if(!entry.active)return;
+ if(entry.voice&&available)M5.Speaker.stop(4);
+ entry.voice=entry.tailPending=entry.delivered=false;entry.refresh=true;
+}
+void quietEntry(){
+ if(entry.active&&!entry.timeline){entry.timeline=true;entry.anchor=entry.elapsed;}
+ parkEntry();
+}
+void closeEntry(){
+ if(entry.voice&&available)M5.Speaker.stop(4);
+ entry=EntryWindow{};
+}
+void cancelEntry(){parkEntry();if(entry.active)entry.cancelled=true;}
+void entryOutputFailure(){
+ if(!entry.failing){entry.failing=true;entry.failureAt=entry.elapsed;}
+ else if(uint32_t(entry.elapsed-entry.failureAt)>=3000){
+  cancelEntry();++diagnostics.attempts;++diagnostics.failed;
+  diagnostics.lastCue=entry.cue;diagnostics.lastResult=AudioResult::QueueRejected;
+ }
+}
 void clearLandings(){diagnostics.pending-=landingPendingCount;landingPendingCount=0;landingHasPlayed=false;}
 void clearPending(){pendingCount[0]=pendingCount[1]=0;landingPendingCount=0;landingHasPlayed=false;diagnostics.pending=0;}
 
@@ -56,11 +87,13 @@ void finishVolumePreview() {
   if (M5.Speaker.isPlaying(kVolumePreviewChannel)) M5.Speaker.stop(kVolumePreviewChannel);
 }
 
-void interruptCuePlayback() {
+void interruptCuePlayback(bool preserveCompletion = false) {
   // The visual window still owns the completion. Its next update can resume
   // from the current offset after mute or an audition interrupts the speaker.
   completionDelivered = false;
-  completionFencePending = false;
+  if(!preserveCompletion)completionFencePending = false;
+  parkEntry();
+  jingleAudition=false;
   finishVolumePreview();
   clearPending();
   if (available) for (uint8_t channel = 0; channel < 8; ++channel) {
@@ -136,7 +169,9 @@ bool queueNative(AudioCue cue,uint32_t repeat,bool replace,uint32_t offset=0) {
     applyOutputVolume();
   }else finishVolumePreview();
   const uint32_t submittedAt=micros();
+  const bool priorVoice4=channel==4&&M5.Speaker.isPlaying(4);
   const bool queued=M5.Speaker.playRaw(samples,count,clip.rate,false,repeat,channel,replace);
+  if(queued&&channel==4&&!priorVoice4){entry.voice=false;jingleAudition=false;}
   if(preview&&!queued)finishVolumePreview();
   if(isLanding(cue))landingTiming.maxSubmitUs=std::max(landingTiming.maxSubmitUs,uint32_t(micros()-submittedAt));
   if(queued)++diagnostics.hardwareQueued;
@@ -199,7 +234,7 @@ bool play(AudioCue cue, uint32_t repeat, bool orderedLanding=false,uint32_t offs
   return finish(queueNative(cue,repeat,channel<3,offset)?AudioResult::Accepted:AudioResult::QueueRejected);
 }
 void pumpExclusiveCompletion(uint32_t nowMs){
- if(!completionFencePending||!available||muted||musicSuppressed||!audioCompletionReady())return;
+ if(!completionFencePending||!available||muted||gameplayPaused141||musicTesting||musicSuppressed||!audioCompletionReady())return;
  const auto& clip=clips[static_cast<size_t>(AudioCue::CollectedComplete)];
  const uint64_t elapsed=uint64_t(completionFenceElapsed)+uint32_t(nowMs-completionClock);
  const uint64_t offset=elapsed*clip.rate/1000;
@@ -209,6 +244,42 @@ void pumpExclusiveCompletion(uint32_t nowMs){
  // stale. Retry without blocking; preserve every older protected stinger.
  if(play(AudioCue::CollectedComplete,1,false,uint32_t(offset))){completionDelivered=true;completionFencePending=false;}
 }
+void pumpEntry(bool published=false){
+ if(!entry.active||entry.cancelled||entry.refresh||!available||muted||!volume||gameplayPaused141||musicTesting||musicSuppressed)return;
+ const auto& clip=clips[static_cast<size_t>(entry.cue)];
+ if(entry.tailPending){
+  if(M5.Speaker.isPlaying(4)>=2)return;
+  if(M5.Speaker.playRaw(clip.samples+entry.tailOffset,clip.count-entry.tailOffset,clip.rate,false,1,4,false)){
+   ++diagnostics.hardwareQueued;entry.tailPending=entry.failing=false;
+  }else entryOutputFailure();
+  return;
+ }
+ // Only a fresh UI publication may anchor/reposition a source. A stale
+ // elapsed value from before a long queue stall must never skip its intro.
+ if(!published)return;
+ if(entry.delivered||completionFencePending||pendingCount[1]||M5.Speaker.isPlaying(4))return;
+ const uint64_t offset=entry.timeline?uint64_t(entry.elapsed-entry.anchor)*clip.rate/1000:0;
+ if(offset>=clip.count){entry.delivered=true;return;}
+ if(!offset){
+  if(!queueNative(entry.cue,1,false)){entryOutputFailure();return;}
+  entry.failing=false;
+ }else{
+  const size_t count=clip.count-size_t(offset),fade=std::min(count,size_t(clip.rate*4/1000));
+  for(size_t i=0;i<fade;++i)entryRamp[i]=int16_t(int32_t(clip.samples[offset+i])*int32_t(i)/int32_t(std::max(size_t(1),fade-1)));
+  finishVolumePreview();M5.Speaker.setChannelVolume(4,255);
+  if(!M5.Speaker.playRaw(entryRamp,fade,clip.rate,false,1,4,false)){entryOutputFailure();return;}
+  ++diagnostics.hardwareQueued;entry.failing=false;
+  entry.tailOffset=uint32_t(offset+fade);
+  if(entry.tailOffset<clip.count){
+   entry.tailPending=true;
+   if(M5.Speaker.playRaw(clip.samples+entry.tailOffset,clip.count-entry.tailOffset,clip.rate,false,1,4,false)){
+    ++diagnostics.hardwareQueued;entry.tailPending=false;
+   }else entryOutputFailure();
+  }
+ }
+ if(!entry.timeline){entry.timeline=true;entry.anchor=entry.elapsed;}
+ entry.delivered=entry.voice=true;
+}
 }
 
 void audioInit(bool value) {
@@ -216,6 +287,7 @@ void audioInit(bool value) {
   muted = value;gameplayPaused141=false;
   landingTiming={};
   completionActive=completionDelivered=false;completionElapsed=0;completionFencePending=false;completionClock=clockMs;
+  closeEntry();
   clearPending();
   auto config = M5.Speaker.config();
   // Pinned M5Unified StickS3 profile: BCK17, DOUT14, magnification1.
@@ -245,13 +317,17 @@ void audioInit(bool value) {
   audioMusicInit();musicLevel=0;musicGainQ8=0;audioMusicVolume(0);musicClock=clockMs;
 }
 void audioSetMuted(bool value) {
+  if(value)quietEntry();
   muted = value;
   applyOutputVolume();
   if(muted)interruptCuePlayback();
   audioMusicRoute(musicTesting?musicTestPart:featureMusicScope,muted||(gameplayPaused141&&!musicTesting),musicTesting);
 }
 void audioSetGameplayPaused(bool paused){
+ const bool leaving=gameplayPaused141&&!paused;
+ if(paused!=gameplayPaused141)parkEntry();
  gameplayPaused141=paused;
+ if(leaving&&jingleAudition){if(available)M5.Speaker.stop(4);jingleAudition=false;}
  if(!paused){finishVolumePreview();musicTesting=false;musicSuppressed=false;}
  audioMusicRoute(musicTesting?musicTestPart:featureMusicScope,muted||(paused&&!musicTesting),musicTesting);
 }
@@ -263,7 +339,8 @@ uint32_t audioCueDurationMs(AudioCue cue) {
   const uint64_t ms=(uint64_t(clips[index].count)*1000+clips[index].rate-1)/clips[index].rate;
   return ms>UINT32_MAX?UINT32_MAX:uint32_t(ms);
 }
-bool audioFeatureBusy() { return available&&!muted&&(pendingCount[1]||landingPendingCount||M5.Speaker.isPlaying(4)); }
+bool audioFeatureBusy() { return available&&!muted&&(pendingCount[1]||landingPendingCount||M5.Speaker.isPlaying(4)||
+ (volume&&entry.active&&!entry.cancelled&&(entry.tailPending||!entry.delivered))); }
 bool audioLandingsBusy(){return available&&!muted&&(landingPendingCount||M5.Speaker.isPlaying(1)||M5.Speaker.isPlaying(2)||M5.Speaker.isPlaying(5)||M5.Speaker.isPlaying(7));}
 void audioSetSpinEnabled(bool) {}
 bool audioSpinEnabled() { return false; }
@@ -273,6 +350,7 @@ void audioSetLandingsEnabled(bool value) {
 }
 bool audioLandingsEnabled() { return landingsEnabled; }
 void audioSetVolume(uint8_t value) {
+  if(!value)quietEntry();
   volume = value;
   applyOutputVolume();
 }
@@ -297,10 +375,10 @@ const char* audioResultName(AudioResult result) {
   return "unknown";
 }
 bool audioTestJingle() {
-  interruptCuePlayback();musicTesting=false;
+  interruptCuePlayback(true);musicTesting=false;
   musicSuppressUntil=clockMs+audioCueDurationMs(AudioCue::WisdomThreeStart)+500;
   musicSuppressed=true;
-  return audioPlay(AudioCue::WisdomThreeStart);
+  jingleAudition=audioPlay(AudioCue::WisdomThreeStart);return jingleAudition;
 }
 void audioSetFeatureMusic(FeatureMusicPart part,bool beginAward){
  if(part!=FeatureMusicPart::Off)finishVolumePreview();
@@ -320,6 +398,19 @@ bool audioRegisterCompletion(const int16_t* pcm,size_t frames,int16_t* scratch,s
  completionScratch=scratch;completionScratchFrames=scratchFrames;completionDelivered=false;completionFencePending=false;return true;
 }
 bool audioCompletionReady(){const auto& c=clips[static_cast<size_t>(AudioCue::CollectedComplete)];return c.samples&&c.count&&completionScratch&&completionScratchFrames>=c.count;}
+bool audioSetEntryCueWindow(AudioCue cue,bool active,uint32_t elapsed){
+ if(!active){closeEntry();return true;}
+ if(cue!=AudioCue::WisdomThreeStart&&cue!=AudioCue::FreeStart)return false;
+ const auto& clip=clips[static_cast<size_t>(cue)];if(!clip.samples||!clip.count)return false;
+ const bool fresh=!entry.active||entry.cue!=cue||elapsed<entry.elapsed;
+ if(fresh){closeEntry();entry.active=true;entry.cue=cue;entry.elapsed=elapsed;
+  if(muted||!volume){entry.timeline=true;entry.anchor=elapsed;}
+  ++diagnostics.attempts;diagnostics.lastCue=cue;
+ }else entry.elapsed=elapsed;
+ entry.refresh=false;pumpEntry(true);
+ if(fresh){++diagnostics.accepted;diagnostics.lastResult=entry.delivered?AudioResult::Accepted:AudioResult::Deferred;if(!entry.delivered)++diagnostics.deferred;}
+ return true;
+}
 void audioSetCompletionCue(bool active,uint32_t elapsed,bool finishHoldMusic){
  // An unheard request belongs to this visual window. Closing it must not
  // delay new music or resurrect a completion after a manual phase skip.
@@ -327,7 +418,7 @@ void audioSetCompletionCue(bool active,uint32_t elapsed,bool finishHoldMusic){
  if(!active){completionActive=completionDelivered=false;completionElapsed=0;completionFencePending=false;return;}
  if(!completionActive||elapsed<completionElapsed){completionDelivered=false;completionFencePending=false;}
  completionActive=true;completionElapsed=elapsed;
- if(completionDelivered||!available||muted||gameplayPaused141||musicSuppressed||!audioCompletionReady())return;
+ if(completionDelivered||!available||muted||gameplayPaused141||musicTesting||musicSuppressed||!audioCompletionReady())return;
  const auto& clip=clips[static_cast<size_t>(AudioCue::CollectedComplete)];
  const uint64_t offset=uint64_t(elapsed)*clip.rate/1000;
  if(offset>=clip.count){completionDelivered=true;completionFencePending=false;return;}
@@ -346,9 +437,9 @@ void audioSetCompletionCue(bool active,uint32_t elapsed,bool finishHoldMusic){
  if(M5.Speaker.isPlaying(4)||pendingCount[1])return;
  if(play(AudioCue::CollectedComplete,1,false,uint32_t(offset)))completionDelivered=true;
 }
-bool audioTestFeatureMusic(){if(!available||muted||!audioMusicDiagnostics().ready)return false;finishVolumePreview();musicTestPart=FeatureMusicPart::Hold;musicTestUntil=clockMs+15000;musicTesting=true;musicSuppressed=false;return true;}
-bool audioTestTwinMusic(){if(!available||muted||!audioMusicDiagnostics().twinSourceReady)return false;interruptCuePlayback();musicTestPart=FeatureMusicPart::TwinFree;musicTestUntil=clockMs+29000;musicTesting=true;musicSuppressed=false;return true;}
-bool audioTestAwardMusic(){if(!available||muted||!audioMusicDiagnostics().awardSourceReady)return false;interruptCuePlayback();musicTestPart=FeatureMusicPart::BigAward;musicTestUntil=clockMs+8000;musicTesting=true;musicSuppressed=false;return true;}
+bool audioTestFeatureMusic(){if(!available||muted||!audioMusicDiagnostics().ready)return false;interruptCuePlayback(true);musicTestPart=FeatureMusicPart::Hold;musicTestUntil=clockMs+15000;musicTesting=true;musicSuppressed=false;return true;}
+bool audioTestTwinMusic(){if(!available||muted||!audioMusicDiagnostics().twinSourceReady)return false;interruptCuePlayback(true);musicTestPart=FeatureMusicPart::TwinFree;musicTestUntil=clockMs+29000;musicTesting=true;musicSuppressed=false;return true;}
+bool audioTestAwardMusic(){if(!available||muted||!audioMusicDiagnostics().awardSourceReady)return false;interruptCuePlayback(true);musicTestPart=FeatureMusicPart::BigAward;musicTestUntil=clockMs+8000;musicTesting=true;musicSuppressed=false;return true;}
 size_t audioConfiguredCount() {
   size_t count = 0;
   for (const Clip& clip : clips) count += clip.samples && clip.count;
@@ -385,10 +476,13 @@ void audioUpdate(uint32_t nowMs) {
   clockMs=nowMs;
   if(volumePreviewActive&&!M5.Speaker.isPlaying(kVolumePreviewChannel))finishVolumePreview();
   const uint32_t elapsed=nowMs-musicClock;musicClock=nowMs;
+  // A pending game handoff owns visual time, not time spent in a menu.
+  // Auditions may use lane6 while this fence remains parked.
+  if(completionFencePending&&gameplayPaused141)completionClock+=elapsed;
   if(musicTesting&&int32_t(nowMs-musicTestUntil)>=0)musicTesting=false;
   if(musicSuppressed&&int32_t(nowMs-musicSuppressUntil)>=0)musicSuppressed=false;
   const auto liveMusic=audioMusicDiagnostics();const bool keepTail=liveMusic.finiteDraining;
-  const bool wants=available&&!muted&&(featureMusicScope!=FeatureMusicPart::Off||musicTesting||keepTail)&&!musicSuppressed&&!completionFencePending;
+  const bool wants=available&&!muted&&(featureMusicScope!=FeatureMusicPart::Off||musicTesting||keepTail)&&!musicSuppressed&&(musicTesting||!completionFencePending);
   const auto part=musicTesting?musicTestPart:featureMusicScope;
   if(wants){musicFadeLevel=audioMusicProgramLevel(keepTail?liveMusic.part:part);musicGainQ8=uint16_t(musicFadeLevel)*256;}
   else {const unsigned down=std::min(elapsed,250u)*musicFadeLevel*256/250;musicGainQ8=down>=musicGainQ8?0:uint16_t(musicGainQ8-down);}
@@ -397,7 +491,8 @@ void audioUpdate(uint32_t nowMs) {
   const bool paused=muted||(gameplayPaused141&&!musicTesting);
   audioMusicRoute(paused?featureMusicScope:wants?part:FeatureMusicPart::Off,paused,musicTesting);
   if(!available||muted)return;
-  if(gameplayPaused141&&!musicTesting){
+  if(musicTesting||musicSuppressed)return;
+  if(gameplayPaused141){
     // Funding can finish on a menu or the startup chooser. Let it confirm
     // as soon as voice 4 is free while gameplay stingers stay paused.
     pumpProtectedCue(1, true);
@@ -406,9 +501,11 @@ void audioUpdate(uint32_t nowMs) {
   pumpExclusiveCompletion(nowMs);
   pumpLandings(nowMs);
   pumpProtectedCue(0);
+  pumpEntry();
   pumpProtectedCue(1);
 }
 void audioStopCue(AudioCue cue) {
+  if(entry.active&&entry.cue==cue)cancelEntry();
   if (available && static_cast<size_t>(cue) < kCueCount) {
     const auto channel=channelFor(cue);
     if(channel==kVolumePreviewChannel&&volumePreviewActive){finishVolumePreview();return;}
@@ -419,7 +516,8 @@ void audioStopCue(AudioCue cue) {
   }
 }
 void audioStop() {
+  cancelEntry();jingleAudition=false;
   finishVolumePreview();
   featureMusicScope=FeatureMusicPart::Off;
-  completionDelivered=false;completionFencePending=false;
+  completionDelivered=true;completionFencePending=false;
   audioMusicStop();musicTesting=false;musicLevel=0;musicGainQ8=0;audioMusicVolume(0); clearPending();if (available) M5.Speaker.stop(); }

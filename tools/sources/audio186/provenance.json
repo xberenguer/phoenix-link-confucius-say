@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "scope": "Audio186 routing and lifecycle revision. No registered retained PCM is modified; no recovered vendor bank or acoustic identity is claimed.",
+  "baseline_commit": "9a67b2fa86e021501b267c27912a7c67b5861efc",
+  "static_registered_count": 11,
+  "static_cues": [
+    {
+      "cue": "ReelStop",
+      "frames": 8158,
+      "rate": 22050,
+      "pcm_sha256": "0a2b10fd89a4db7b49401d2944bcd4f6d251354cad1f250e9f97bc719cec30b1"
+    },
+    {
+      "cue": "VolumePreview",
+      "frames": 445,
+      "rate": 22050,
+      "pcm_sha256": "9f88333d84df15eb7e6222ae02d30466529229afa1f2366cb266924d0a157ff2"
+    },
+    {
+      "cue": "Selection",
+      "frames": 445,
+      "rate": 22050,
+      "pcm_sha256": "9f88333d84df15eb7e6222ae02d30466529229afa1f2366cb266924d0a157ff2"
+    },
+    {
+      "cue": "PhoenixLand",
+      "frames": 12128,
+      "rate": 22050,
+      "pcm_sha256": "893a608bb9fa7c589839fbe2fb1d73c08d7923779d4bda45d647d597929efc63"
+    },
+    {
+      "cue": "PhoenixFollow",
+      "frames": 12128,
+      "rate": 22050,
+      "pcm_sha256": "1a5a0d994db4b3360954f9b7e1415b90741f31b4c5960f513b5e8620a11e384c"
+    },
+    {
+      "cue": "PhoenixThird",
+      "frames": 22050,
+      "rate": 22050,
+      "pcm_sha256": "edaa05e4bbf60e6f6c3992e3a4e3ef746796c05d7e59575ccfb39100fc6ae025"
+    },
+    {
+      "cue": "Win",
+      "frames": 70560,
+      "rate": 22050,
+      "pcm_sha256": "fa2a5702fd109c217b7db99aae68dced0253a93a9c2ef15bc5674df69875955c"
+    },
+    {
+      "cue": "FreeStart",
+      "frames": 141120,
+      "rate": 22050,
+      "pcm_sha256": "028f3903c6d4335bb3a450720823436bce27947024eab41d361d9c76c0fe0fbc"
+    },
+    {
+      "cue": "CountUp",
+      "frames": 24696,
+      "rate": 22050,
+      "pcm_sha256": "bf436ed0f637a03b54894eac13b8c9ea8de0c0eab866547b1210be27c065b27e"
+    },
+    {
+      "cue": "CashIn",
+      "frames": 15876,
+      "rate": 22050,
+      "pcm_sha256": "337752f75e721d20ffd21cd70e0992f09a5476ce2acf6c3ff6d27d31d8bd38ca"
+    },
+    {
+      "cue": "WisdomThreeStart",
+      "frames": 156996,
+      "rate": 22050,
+      "pcm_sha256": "89db88927fbf8fe187b8fa59007b207ef9255d64b705815f04508b59c95b83c8"
+    }
+  ],
+  "TwinFree": {
+    "cue": "TwinFree",
+    "frames": 615439,
+    "rate": 22050,
+    "pcm_sha256": "f2143b75ed1f08920311e50275ac57a705ba47dc9a3d145c4ec4475488633e54"
+  },
+  "feature_music_mp3_sha256": "ff6fb76c36e0b08779a1fa864ac1495cf43c19cada1bb5c70f8bdef85ea5ad01",
+  "runtime_completion": {
+    "sample_rate": 44100,
+    "begin_frame": 6420078,
+    "end_frame_exclusive": 6626055,
+    "source": "Unchanged feature_music.mp3"
+  },
+  "natural_retrigger": {
+    "source_url": "https://www.youtube.com/watch?v=mQZbc-_wjO4&t=232s",
+    "original_default_audio_selected": true,
+    "observed_context": "Three Wisdoms announce three additional games; fanfare precedes total-count ticks.",
+    "candidate": "Reuse unchanged WisdomThreeStart156996frames at22050Hz; preserve full phrase, not legacy6.4s.",
+    "acceptance_scope": "Supported event/phrase pattern and visually bounded order. No isolated vendor sample identity or exact acoustic tail certification."
+  },
+  "removed_unrouted_cues": [
+    "HoldStart",
+    "FeatureEnd",
+    "BigWin",
+    "FreeEnd",
+    "CoinRain"
+  ],
+  "removed_PCM_bytes": 403514,
+  "source_history_limit": "Historical reconstruction recipes referenced in old comments are absent. Existing arrays remain reproducible through production registrar/export tool; no retrospective provenance claim.",
+  "new_asset_prototypes_in_product": false,
+  "remaining_source_work": [
+    "Major pre-coin buildup",
+    "DoubleMajor repeated unit pickup",
+    "Full original landing/Sage-win/cash-in/selection variants",
+    "Complete loop/tail/reentry and listening qualification"
+  ]
+}

@@ -1,18 +1,18 @@
 {
-  "version": "0.2.185",
-  "runtime": "58d74f3b5f3799db52543327e013f93bd449aebd72d8ad1c87eb4a0492d88954",
+  "version": "0.2.186",
+  "runtime": "315a52b8fb4e80ba437252ae804982de3c6fbe31b58f6aaf06e411c791108f4b",
   "artifacts": {
     "PROVENANCE.json": {
-      "bytes": 20483,
-      "sha256": "98314614ccfe5847390f728d8c3c286c9e0ff7a956ef47da814d46ae35824b27"
+      "bytes": 20552,
+      "sha256": "64a2102c97828d6151fb70edc9f933b3379646651069e8166aa7d5d6afd59082"
     },
     "THIRD_PARTY_LICENSES.txt": {
       "bytes": 37000,
       "sha256": "0b63516d1ae2719f8782908496b62052477d63e7f9a08b689d0568c3882b7cd2"
     },
     "app.js": {
-      "bytes": 11170,
-      "sha256": "2c7472b67c277c4945b0b4b1488e80f30a4eeb9f6af2658b6bb51de13758e6bc"
+      "bytes": 13306,
+      "sha256": "461de2e386cd6d6c33fd2ea98e5bd75778f88182d5421046b2d8c8a747c1e2bd"
     },
     "control-config.js": {
       "bytes": 70,
@@ -31,12 +31,12 @@
       "sha256": "dfa25ab2bb40cca0edfea669dd13f729b196d5fa782434baf9ad0e313ff9113f"
     },
     "phoenix.wasm": {
-      "bytes": 5722890,
-      "sha256": "ed9f592f1b0871620832d9971d0fe97df0f4ca00ed9c006c5920533a6712dde6"
+      "bytes": 5326468,
+      "sha256": "afda76baa2a4c07b154f319d5955b33a72e46e00c14c750cc6920ac0147507d5"
     },
     "source-config.js": {
       "bytes": 220,
-      "sha256": "93a06e06c263b2a212982822e7e7869c1e264f9b288abbbd9efd47c208ae5ae0"
+      "sha256": "8b1ebb854fa8acaf09eee324cd15a8f4175adfb746d5f2f9900ec86dc6e66e46"
     },
     "style.css": {
       "bytes": 3835,
@@ -44,7 +44,7 @@
     },
     "sw.js": {
       "bytes": 1742,
-      "sha256": "8750166ddca3a90ae3f19af54671c07680adbf47c7215a92c46813761849ce86"
+      "sha256": "5f56ccaa14ae542a3b6a9d44067e0ce4f0379d08695c0e6fac825d5e04c5fd5b"
     }
   },
   "note": "This manifest excludes itself to avoid a circular digest. The deployment gate verifies all other bundle files and source/adapter pins."

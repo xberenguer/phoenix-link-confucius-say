@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.2.186
+
+- Use the dedicated Wisdom fanfare when three Wisdoms award three extra Free Games, retaining its complete7.12-second phrase.
+- Pause long entry fanfares with the game and resume their remaining samples after menus, mute or auditions.
+- Keep parked game completion audio out of Sound-menu auditions.
+- Recover interrupted browser audio on the next control gesture while preserving the game clock and queued audio.
+- Show the correct Free Games, Hold or Award audition name.
+- Remove five never-played legacy PCM banks while preserving every active cue and the existing Hold introduction clock.
+- Add reproducible cue-bank exports and source-bound queue, pause and borrowed-buffer checks.
+
 ## 0.2.185
 
 - Add a source-derived hollow/red GRAND title and red locked Grand amount for awards without a Major.

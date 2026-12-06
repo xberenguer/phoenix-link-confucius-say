@@ -24,6 +24,10 @@ jobs:
           python3 tools/test_major_material.py
           /tmp/phoenix-pio/bin/python tools/test_grand_material.py
           python3 tools/test_jackpot_brand.py
+      - name: Check audio queues, pauses and borrowed-buffer lifetimes
+        run: python3 tools/test_audio_backend.py
+      - name: Check browser audio interruption and gesture recovery
+        run: node tools/test_browser_audio.cjs
       - name: Build firmware and offline assets
         working-directory: firmware
         run: |

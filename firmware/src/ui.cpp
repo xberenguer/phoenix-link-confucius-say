@@ -181,7 +181,8 @@ int64_t displayBank=0,displayWin=0,winFrom=0,winTo=0;
 uint32_t winAt=0;
 char statusLine[72]={};
 constexpr uint8_t kDefaultSoundVolume=26;
-constexpr bool spinSounds=false;bool landingSounds=true,hostMuted=false;uint8_t soundVolume=kDefaultSoundVolume;int soundItem=0;uint32_t testJingleAt=0;bool testJingleQueued=false,testAwardJingle=false;
+enum class SoundAudition:uint8_t {FreeIntro,HoldMusic,Award};
+constexpr bool spinSounds=false;bool landingSounds=true,hostMuted=false;uint8_t soundVolume=kDefaultSoundVolume;int soundItem=0;uint32_t testJingleAt=0;bool testJingleQueued=false;SoundAudition testSound=SoundAudition::FreeIntro;
 unsigned volumePercent(){return (unsigned(soundVolume)*100+127)/255;}
 bool holdBackdropCaptured=false;
 bool creditsDisplay=false;uint64_t luckyOfferAction=UINT64_MAX;
@@ -340,6 +341,7 @@ void (*landingTestObserver)(landing_cues::Tone,uint32_t)=nullptr;
 #ifdef UI_MUSIC_TEST_HOOK
 void (*musicTestObserver)(FeatureMusicPart)=nullptr;
 void (*awardEpochTestObserver)(FeatureMusicPart)=nullptr;
+void (*entryCueTestObserver)(AudioCue,bool,uint32_t)=nullptr;
 void (*completionTestObserver)(bool,uint32_t)=nullptr;
 void (*completionHandoffTestObserver)(bool,uint32_t,bool)=nullptr;
 void (*collectionTestObserver)(uint32_t)=nullptr;
@@ -380,6 +382,16 @@ void requestFeatureMusic(FeatureMusicPart part,bool beginAward=false){
  if(beginAward&&awardEpochTestObserver)awardEpochTestObserver(part);
 #else
  (void)part;(void)beginAward;
+#endif
+}
+bool requestEntryCue(AudioCue cue,bool active,uint32_t elapsed){
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
+ return audioSetEntryCueWindow(cue,active,elapsed);
+#elif defined(UI_MUSIC_TEST_HOOK)
+ if(entryCueTestObserver)entryCueTestObserver(cue,active,elapsed);
+ return true;
+#else
+ (void)cue;(void)active;(void)elapsed;return true;
 #endif
 }
 
@@ -475,11 +487,21 @@ hold_opening31::Observation holdOpeningAudio(){
 void armHoldOpening(){
  const auto audio=holdOpeningAudio();holdOpening31.arm(millis(),audio.queuedFrames);
 }
+AudioCue freeEntryCue(){
+ const auto& p=engine.presentation;
+ // mQZbc-_wjO4: ordinary three-Wisdom retrigger adds three games. Delayed
+ // Hold/meter/chained entries and other scatter patterns remain unqualified.
+ const bool ordinary=freeRetriggerIntro()&&p.valid&&p.hasSpinResult&&p.freeSpin&&
+  p.freeAwarded&&p.scatterCount==3&&p.freeAwardedCount==3&&!p.holdEntered&&
+  !p.holdSettled&&!p.grandAwarded&&!p.meterTriggered&&!p.revived&&!pendingHold&&!pendingChained;
+ return ordinary?AudioCue::WisdomThreeStart:AudioCue::FreeStart;
+}
 void cueFeature(bool free,bool meter=false){
+ (void)meter;
  if(!free)armHoldOpening();
+ if(free){requestEntryCue(freeEntryCue(),true,0);return;}
 #if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
-  if(!free){audioSetFeatureMusic(FeatureMusicPart::Hold);return;}
-  if(!audioPlay(meter?AudioCue::MeterTrigger:free?AudioCue::FreeStart:AudioCue::HoldStart))audioPlay(free?AudioCue::FreeStart:AudioCue::HoldStart);
+  audioSetFeatureMusic(FeatureMusicPart::Hold);
 #else
   (void)free; (void)meter;
 #endif
@@ -508,9 +530,21 @@ bool landingAudioBusy(){
  return false;
 #endif
 }
-uint32_t featureIntroDuration(bool free){uint32_t ms=free?2500:2400;
+uint32_t featureIntroDuration(bool free){
+ // Hold uses streamed music, not the historical HoldStart clip. Preserve its
+ // existing per-build clock independently of whether that PCM is registered.
+ if(!free){
 #if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
- ms=std::max(ms,audioCueDurationMs(free?AudioCue::FreeStart:AudioCue::HoldStart));
+  return 2600;
+#else
+  return 2400;
+#endif
+ }
+ uint32_t ms=2500;
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
+ // The complete measured retrigger phrase is 7.12s, intentionally 720ms
+ // longer than the old 6.4s recipe. Keep its tail before the added-game ticks.
+ ms=std::max(ms,audioCueDurationMs(freeEntryCue()));
 #endif
  return ms;}
 uint16_t blend(uint16_t src,uint16_t dst,unsigned a){return pixel_blend::over(src,dst,a);}
@@ -2040,7 +2074,7 @@ void drawReset(){
  text("GREY: NEXT  BLUE: SELECT  HOLD GREY: BACK",120,122,6,WHITE,1);
 }
 bool soundMasterMuted(){
-#ifndef UI_HOST_TEST
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
  return audioMuted();
 #else
  return hostMuted;
@@ -2054,8 +2088,12 @@ void drawOptions(){
  const char* hints[]={"BLUE: CHANGE BRIGHTNESS","BLUE: CASH / CREDITS","BLUE: FLIP 180 DEGREES"};
  text(hints[optionItem],120,108,8,BRIGHT,1);text("GREY: NEXT   HOLD GREY: BACK",120,121,7,WHITE,1);
 }
+const char* soundAuditionFeedback(){
+ if(!testJingleQueued)return soundMasterMuted()?"TURN MASTER SOUND ON":"JINGLE PLAYBACK UNAVAILABLE";
+ return testSound==SoundAudition::Award?"AWARD JINGLE":testSound==SoundAudition::HoldMusic?"HOLD MUSIC":"FREE-GAMES INTRO";
+}
 void drawSound(){panel("SOUND");const char* labels[]={"MASTER SOUND","STOPS / LANDINGS","VOLUME","TEST FREE-GAMES INTRO","TEST HOLD MUSIC","TEST AWARD JINGLE"};for(int i=0;i<6;++i){int y=43+i*12;if(i==soundItem)fill(17,y-1,206,11,0x2a86);text(labels[i],25,y,10,i==soundItem?BRIGHT:WHITE);if(i<3){std::string value=i==0?(soundMasterMuted()?"OFF":"ON"):i==1?(landingSounds?"ON":"OFF"):integer((unsigned(soundVolume)*100+127)/255)+"%";text(value.c_str(),215,y,10,WHITE,2);}}
-const char* footer="GREY: NEXT  BLUE: CHANGE  HOLD GREY: BACK";if(testJingleAt&&uiWallMillis()-testJingleAt<4000)footer=testJingleQueued?(testAwardJingle?"AWARD JINGLE":"FREE-GAMES INTRO"):soundMasterMuted()?"TURN MASTER SOUND ON":"JINGLE PLAYBACK UNAVAILABLE";text(footer,120,121,7,BRIGHT,1);}
+const char* footer="GREY: NEXT  BLUE: CHANGE  HOLD GREY: BACK";if(testJingleAt&&uiWallMillis()-testJingleAt<4000)footer=soundAuditionFeedback();text(footer,120,121,7,BRIGHT,1);}
 void adjustVolume(bool louder){
  const unsigned current=volumePercent();
  // Fine control in the quiet range, then five-percent steps. Both ends clamp
@@ -2065,8 +2103,8 @@ void adjustVolume(bool louder){
  uiSetSoundPreferences(spinSounds,landingSounds,uint8_t((next*255+50)/100));
 }
 void auditionSound(bool music){
- testAwardJingle=false;testJingleAt=uiWallMillis();
-#ifndef UI_HOST_TEST
+ testSound=music?SoundAudition::HoldMusic:SoundAudition::FreeIntro;testJingleAt=uiWallMillis();
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
  testJingleQueued=music?audioTestFeatureMusic():audioTestJingle();
 #else
  (void)music;testJingleQueued=!hostMuted;
@@ -2074,8 +2112,8 @@ void auditionSound(bool music){
  dirty=true;
 }
 void auditionAwardSound(){
- testAwardJingle=true;testJingleAt=uiWallMillis();
-#ifndef UI_HOST_TEST
+ testSound=SoundAudition::Award;testJingleAt=uiWallMillis();
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
  testJingleQueued=audioTestAwardMusic();
 #else
  testJingleQueued=!hostMuted;
@@ -2261,10 +2299,18 @@ bool initialWisdomAward30(){
 }
 bool playWisdomStart87(uint32_t now){
  if(wisdomEntry30.cueStarted)return true;
-#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
- if(!audioPlay(AudioCue::WisdomThreeStart))return false;
-#endif
+ if(!requestEntryCue(AudioCue::WisdomThreeStart,true,0))return false;
  wisdomEntry30.cueStarted=true;wisdomEntry30.cueAt=now;return true;
+}
+void updateEntrySoundWindow(uint32_t now){
+ const auto& p=engine.presentation;
+ const bool initial=wisdomEntry30.cueStarted&&p.valid&&p.paidSpin&&!p.freeSpin&&
+  (phase==Phase::Spin||phase==Phase::Expand||phase==Phase::Land||
+   (phase==Phase::FreeIntro&&wisdomEntry30.stage==wisdom_ctrl30::Stage::Announcement));
+ if(initial)requestEntryCue(AudioCue::WisdomThreeStart,true,now-wisdomEntry30.cueAt);
+ else if(phase==Phase::FreeIntro&&wisdomEntry30.stage!=wisdom_ctrl30::Stage::Announcement)
+  requestEntryCue(freeEntryCue(),true,now-phaseAt);
+ else requestEntryCue(AudioCue::WisdomThreeStart,false,0);
 }
 void updateWisdomStart87(uint32_t now){
  if(phase!=Phase::Spin||!initialWisdomAward30()||wisdomEntry30.cueStarted)return;
@@ -2349,8 +2395,8 @@ void finishPhase(){switch(phase){
   case Phase::ReturnWipe:if(lowerCashCollectionFountain149())fountainActive=false;displayWin=winFrom=winTo=engine.state.roundPayout;afterCollection();break;
   case Phase::Outro:
 // The old2.4s procedural FreeEnd score has no qualified match across the
-// independently checked plain completions. Keep its bank/ID for historical
-// compatibility, without automatically appending an invented ending jingle.
+// independently checked plain completions. Retain its historical ID without
+// automatically appending an invented ending jingle.
 ready();break;
   default:ready();break;}}
 void prepareStrips(){
@@ -2584,7 +2630,7 @@ void chooseMenu(){switch(menuItem){
 void uiSetOutcomeCheckpointHandler(UiOutcomeCheckpointHandler handler){outcomeCheckpointHandler=handler;}
 bool uiInitFresh(phoenix::random::Service& source){
  M5.Display.setBrightness(kMaxDisplayBrightness);
- amountFailureShown190=false;randomFailureShown125=false;returnSelector86={};outcomeCheckpointHandler=nullptr;wisdomEntry30={};holdOpening31.clear();cabinetMenuRequested=jackpotBoardRequested198=false;storagePause=UiCheckpointPause::None;uiClockOffset=uiPauseWallAt=uiPauseGameAt=0;menuPaused141=false;menuPauseWall141=menuPauseGame141=menuDrawWall141=0;initializeMathPreference();runtimeRevision=0;capacityService.clear();checkpointBlocked=false;lastAward=AwardTrace{};collectionNamedDone=fountainActive=false;fountainAt=0;clearSpinAward();phoenixClockAt=0;memset(phoenixPhases,0,sizeof(phoenixPhases));phoenixPhasesRestored=false;spinQuickStopped=spinLandingCoalesced=false;lineClockValid=false;paylinesPage=paylinesLayout=0;settingsItem=0;highLimit146=false;cabinetDenominationPage146=true;uiSetScreenFlipped(false);entry_art::init();collect_art::init();phoenix_art::init();awaitingBonusResume=false;winCuePending=false;autoRefill=false;lastAddedMinor=1000000;creditRevision=0;creditItem=0;creditsPanel201=CreditsPanel201::Credits;valuesItem201=jackpotItem201=editFocus201=0;editedValue201=0;holdBackdropCaptured=false;holdStripStartsBlank=false;landingSounds=true;soundVolume=kDefaultSoundVolume;hostMuted=false;testJingleAt=0;testAwardJingle=false;creditsDisplay=false;luckyOfferAction=UINT64_MAX;startupWager160=true;voucherFromGame160=false;const bool randomReady125=engine.initializeFresh(source,0);copy(visible,engine.state.cells);copy(target,visible);copy(previous,visible);copy(holdBase,visible);displayBank=engine.state.balance;displayMeter=engine.state.meter;displayQueuedHolds=engine.state.pendingMeterHolds;displayWin=0;phase=Phase::Ready;view=View::Game;autoPlay=false;holdView=false;pendingFree=pendingHold=pendingOutro=pendingChained=introChained=false;pendingFreeCount=0;freeIntroIsRetrigger=false;freeIntroOldTotal=0;initialized=true;dirty=true;readyAt=millis();M5.Display.setSwapBytes(true);
+ amountFailureShown190=false;randomFailureShown125=false;returnSelector86={};outcomeCheckpointHandler=nullptr;wisdomEntry30={};holdOpening31.clear();cabinetMenuRequested=jackpotBoardRequested198=false;storagePause=UiCheckpointPause::None;uiClockOffset=uiPauseWallAt=uiPauseGameAt=0;menuPaused141=false;menuPauseWall141=menuPauseGame141=menuDrawWall141=0;initializeMathPreference();runtimeRevision=0;capacityService.clear();checkpointBlocked=false;lastAward=AwardTrace{};collectionNamedDone=fountainActive=false;fountainAt=0;clearSpinAward();phoenixClockAt=0;memset(phoenixPhases,0,sizeof(phoenixPhases));phoenixPhasesRestored=false;spinQuickStopped=spinLandingCoalesced=false;lineClockValid=false;paylinesPage=paylinesLayout=0;settingsItem=0;highLimit146=false;cabinetDenominationPage146=true;uiSetScreenFlipped(false);entry_art::init();collect_art::init();phoenix_art::init();awaitingBonusResume=false;winCuePending=false;autoRefill=false;lastAddedMinor=1000000;creditRevision=0;creditItem=0;creditsPanel201=CreditsPanel201::Credits;valuesItem201=jackpotItem201=editFocus201=0;editedValue201=0;holdBackdropCaptured=false;holdStripStartsBlank=false;landingSounds=true;soundVolume=kDefaultSoundVolume;hostMuted=false;testJingleAt=0;testSound=SoundAudition::FreeIntro;creditsDisplay=false;luckyOfferAction=UINT64_MAX;startupWager160=true;voucherFromGame160=false;const bool randomReady125=engine.initializeFresh(source,0);copy(visible,engine.state.cells);copy(target,visible);copy(previous,visible);copy(holdBase,visible);displayBank=engine.state.balance;displayMeter=engine.state.meter;displayQueuedHolds=engine.state.pendingMeterHolds;displayWin=0;phase=Phase::Ready;view=View::Game;autoPlay=false;holdView=false;pendingFree=pendingHold=pendingOutro=pendingChained=introChained=false;pendingFreeCount=0;freeIntroIsRetrigger=false;freeIntroOldTotal=0;initialized=true;dirty=true;readyAt=millis();M5.Display.setSwapBytes(true);
  bootVolumeIndicatorAt.reset();
  bootVolumeShortcut=true;
  initializeDenominationScenes144();
@@ -2973,7 +3019,7 @@ void syncMenuPause141(){
  if(pause){menuPauseWall141=storagePause==UiCheckpointPause::None?wall:uiPauseWallAt;menuPauseGame141=storagePause==UiCheckpointPause::None?wall-uiClockOffset:uiPauseGameAt;}
  else if(storagePause==UiCheckpointPause::None){uiClockOffset+=uint32_t(wall-menuPauseWall141);awaitingBonusResume=false;}
  menuPaused141=pause;
-#ifndef UI_HOST_TEST
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
  audioSetGameplayPaused(pause);
 #endif
 }
@@ -3027,6 +3073,7 @@ void uiFrame(){if(initialized&&startupWager160&&view==View::Game&&phase==Phase::
   }
  }
   updateWisdomStart87(now);
+  updateEntrySoundWindow(now);
   if(winCuePending&&!landingAudioBusy()){winCuePending=false;cueWin();}
   if(phase!=Phase::Ready&&phase!=Phase::SpinAward&&now-phaseAt>=phaseMs&&
      (phase!=Phase::Land||!landingAudioBusy())&&
@@ -3265,7 +3312,7 @@ void uiButtonA(){if(uiReturnSelectionInputFenced())return;if(storagePause!=UiChe
  }
 }else if(view==View::Settings){if(settingsItem==0){soundItem=0;view=View::Sound;}else if(settingsItem==1){optionItem=0;view=View::Options;}else if(settingsItem==2){changeHighLimit146();}else{menuItem=10;view=View::Menu;}}else if(view==View::Paylines){nextPaylinesLayout();}else if(view==View::Rules)view=View::Menu;else if(view==View::Reset){if(creditsPanel201!=CreditsPanel201::Credits){valuesSelect201();}else if(creditItem==0){if(phase==Phase::Ready&&engine.canChangeBet())openCreditVoucher143();}else if(creditItem<4){if(uiAddCredits(creditAmounts[creditItem-1])){view=View::Game;autoPlay=false;statusLine[0]=0;}}else if(creditItem==4){if(clearNonzeroBalance160()&&engine.setCredits(0)){++creditRevision;displayBank=0;view=View::Game;autoPlay=false;statusLine[0]=0;}}else if(creditItem==5){autoRefill=!autoRefill;++creditRevision;}else if(creditItem==6){menuItem=3;view=View::Menu;statusLine[0]=0;}}else if(view==View::Lucky)playLucky();else if(view==View::Options){if(optionItem==0){auto b=M5.Display.getBrightness();M5.Display.setBrightness(b>=200?40:b<80?100:b<150?160:kMaxDisplayBrightness);}else if(optionItem==1)creditsDisplay=!creditsDisplay;else uiFlipScreen();}
 else if(view==View::Sound){if(soundItem==0){
-#ifndef UI_HOST_TEST
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
  audioSetMuted(!audioMuted());
 #else
  hostMuted=!hostMuted;
@@ -3343,7 +3390,7 @@ void uiFlipScreen(){if(uiReturnSelectionInputFenced())return;uiSetScreenFlipped(
 bool uiScreenFlipped(){return screenFlipped;}
 void uiToggleAuto(){if(uiReturnSelectionInputFenced())return;if(!initialized||runtimeFinancialBlocked())return;if(startupWager160&&view==View::Game){resumeStartupWager160();return;}if(startupWager160&&view==View::Bet&&cabinetDenominationPage146){toggleStartupLimit160();return;}if(view==View::Reset&&creditsPanel201==CreditsPanel201::CreditVoucher){editFocus201=editFocus201<9?(editFocus201?editFocus201-1:0):8;statusLine[0]=0;dirty=true;return;}if(view==View::Volume){auditionSound(false);return;}if(view!=View::Game)return;if(gameNeedsFunding160()){autoPlay=false;openCreditVoucher143(true);view=View::Reset;dirty=true;return;}autoPlay=!autoPlay;if(autoPlay){awaitingBonusResume=false;view=View::Game;autoAt=millis()+250;}cueButton();dirty=true;}
 void uiSetSoundPreferences(bool spin,bool landings,uint8_t volume){(void)spin;landingSounds=landings;soundVolume=volume;
-#ifndef UI_HOST_TEST
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
  audioSetSpinEnabled(false);audioSetLandingsEnabled(landings);audioSetVolume(volume);
 #endif
  dirty=true;

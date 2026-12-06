@@ -18,6 +18,7 @@ The [audio API](../firmware/src/audio.h), [registered cue bank](../firmware/src/
 | Cash added | Dedicated cash-in cue |
 | A Phoenix amount is collected | Collection/count-up cue tied to the pickup event |
 | Three-Wisdom initial entry | Dedicated measured 7.12-second announcement cue |
+| Three Wisdoms award three extra Free Games | The same dedicated 7.12-second phrase; the total counter waits for it |
 
 The Phoenix families are **not** a random rising scale and not simply one note for every Phoenix. Current selection examines which presented reel group contains arrivals, how many Phoenixes have already appeared and whether the natural trigger remains possible. The Third-family branch is limited to separately presented ordinary columns; quick-stop/coalesced, Twin and Hold cases retain their scoped behavior. This logic remains a partial reconstruction, not a recovered original event table. See [landing_cues.h](../firmware/src/landing_cues.h).
 
@@ -48,7 +49,11 @@ Manual play and autoplay share those event routes. Backend queue acceptance prov
 
 ## Menu pause and resume
 
-Opening a menu pauses the current feature and its music. Returning to the game continues from that position. Sound-menu tests have their own playback context, so an audition does not rewind the paused feature tune. Short audio buffers already submitted to the output may finish as the pause begins.
+Opening a menu pauses the current feature, music and long entry fanfare. Returning continues the remaining source rather than replaying the introduction. Muting leaves the visible game clock running, so unmuting resumes at its current position. The initial paid Free Games START control retains its existing manual skip.
+
+Sound-menu tests have their own playback context. Parked game completion audio cannot enter an audition, and an audition cannot discard the parked entry fanfare. Short landing buffers already submitted to the output retain their existing finite-tail policy. These are software position and buffer-lifetime guarantees, not measurements of acoustic onset.
+
+If the browser's audio context is interrupted, the game clock pauses with it. Tap the game or a control to resume the same audio context and queued material. That recovery gesture does not also play a round or change a selection. Unsupported browser audio still permits silent play.
 
 ## Settings and auditions
 
@@ -66,10 +71,14 @@ TEST FREE-GAMES INTRO auditions the Wisdom entry; TEST HOLD MUSIC auditions the 
 
 The initial Phoenix arrival cues are synthesized from analytic recipes. Backend tests check that landing sounds finish playing. MP3 completion/award music and Twin PCM have separate cache and decoder checks.
 
-Initial three-Wisdom entry uses its dedicated cue. Some retrigger/delayed-Free branches use a separate reconstructed FreeStart; their exact original melody and timing remain under investigation.
+Initial three-Wisdom entry and the observed three-Wisdom/three-extra-games retrigger use the dedicated cue. The [recorded retrigger](https://www.youtube.com/watch?v=mQZbc-_wjO4&t=232s) supports that phrase through the announcement, before the total counter advances. This intentionally replaces the old 6.4-second retrigger presentation with the full 7.12-second phrase. Delayed Free after Hold, meter and other unqualified branches retain their separate legacy FreeStart pending source qualification.
+
+Five never-played legacy PCM banks were removed; reserved cue IDs remain stable. The existing 2.6-second Hold introduction is explicit and no longer depends on an unused sound being registered. Every retained static cue and the Twin PCM remain byte-identical. The runtime completion is still decoded separately from the feature MP3.
+
+`tools/export_audio_bank.cpp` exports actual registered WAVs and their sample metadata for review. `tools/test_audio_backend.py` exercises real production routing with a controlled borrowed-buffer sink, including pause, mute, auditions, cancellation, partial submissions and bounded output failure. `tools/test_browser_audio.cjs` checks interruption, clock and recovery-gesture behavior. These tests do not establish original-machine timbre or physical speaker quality. Source scope is recorded in `tools/sources/audio186/provenance.json`.
 
 ## Remaining work
 
-Original cue registers, all landing eligibility cases, recording-room transfer functions, exactly matched envelopes, missing source variants and perceived speaker balance remain incomplete. Some events are intentionally quiet; audible differences do not establish a missing award or a different game result.
+The complete audio recreation remains unfinished. Two independent Confucius recordings confirm common Major buildup material before the coin phrase that is absent from current playback. Its source-derived cleanup prototypes remain outside firmware until qualified. The DoubleMajor recording also shows separate unit pickups; that variant needs its own presentation/audio work. Normal landing variants, a positively awarded Sage result, original cash-in/selection material, full Twin-loop behavior and perceived speaker balance still need further source or listening qualification. Some events are intentionally quiet; enum entries alone do not establish a missing cabinet sound.
 
 For crackle, missing music or battery resets, use [troubleshooting](troubleshooting.md#audio). The official [StickS3 hardware notes](https://docs.m5stack.com/en/core/StickS3) recommend keeping battery-powered speaker volume below 75% to reduce unexpected power-related resets.

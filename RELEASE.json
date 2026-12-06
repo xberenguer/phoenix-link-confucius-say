@@ -1,6 +1,6 @@
 {
-  "version": "0.2.185",
-  "runtime_fingerprint": "58d74f3b5f3799db52543327e013f93bd449aebd72d8ad1c87eb4a0492d88954",
+  "version": "0.2.186",
+  "runtime_fingerprint": "315a52b8fb4e80ba437252ae804982de3c6fbe31b58f6aaf06e411c791108f4b",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
   "source_body_files": 179,
@@ -22,19 +22,20 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .185 images compiled and merged with source-bound assets; these standalone images have not been flashed. The private compact dual app passed identified-device readback, unchanged surrounding flash and startup preference, current native identity, full startup material checksum and idle framebuffer checks. Grand transitions are source-bound host/native/WASM fixtures, not a physical natural jackpot.",
-  "browser_version": "0.2.185",
-  "native_status_version": "0.2.185",
+  "native_validation": "Standalone .186 images compiled and merged with source-bound assets; these standalone images have not been flashed. Private compact dual device verification is a separate record.",
+  "browser_version": "0.2.186",
+  "native_status_version": "0.2.186",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Source-derived Grand title and display count",
+  "status": "Audio entry continuity and audition isolation",
   "changes": [
-    "Add a source-derived hollow/red GRAND title and red locked Grand amount for awards without a Major.",
-    "Count the Grand into the lower WIN during the existing coin interval, preserving prior winnings.",
-    "Keep the separate cash handoff and the existing combined WINNER display when Grand and Major coexist.",
-    "Prevent a Major-only cached fire shortcut from obscuring Grand awards.",
-    "Losslessly recompress the material cache while preserving every prior decoded byte and offset.",
-    "Preserve game rules, committed payouts, controls and phase clocks."
+    "Use the dedicated Wisdom fanfare when three Wisdoms award three extra Free Games, retaining its complete7.12-second phrase.",
+    "Pause long entry fanfares with the game and resume their remaining samples after menus, mute or auditions.",
+    "Keep parked game completion audio out of Sound-menu auditions.",
+    "Recover interrupted browser audio on the next control gesture while preserving the game clock and queued audio.",
+    "Show the correct Free Games, Hold or Award audition name.",
+    "Remove five never-played legacy PCM banks while preserving every active cue and the existing Hold introduction clock.",
+    "Add reproducible cue-bank exports and source-bound queue, pause and borrowed-buffer checks."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -42,12 +43,12 @@
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
     "phoenix-confucius-app.bin": {
-      "bytes": 6430000,
-      "sha256": "fb16b5db4a0db78dd7c97bebe1f28310c16b7d3db8dd8dd0a30acb0eebf60dc1"
+      "bytes": 6028272,
+      "sha256": "c77e2a396547b54bff4559e5711932716d58715b4fd2e23ffce2c4975533142f"
     },
     "phoenix-confucius-sticks3.bin": {
-      "bytes": 6495536,
-      "sha256": "9f68b480c790292305138140be35f6bcfa28e48fe6d878931bc016f23a0471d7"
+      "bytes": 6093808,
+      "sha256": "04a2e28d3c02c4fa80f2647f10dc93a924df6afb5ed2f28499491657b075a493"
     }
   },
   "validation": {
@@ -60,14 +61,14 @@
     "grand_schedules": 6,
     "retained_price_rows": 9360,
     "target_build": true,
-    "private_dual_physical_flash_verified": true
+    "private_dual_physical_flash_verified": false
   },
   "historical_evidence": {
     "file": "docs/data/source-0.2.170.json",
     "sha256": "66cafde2acb75b5dff626ebb1f3879016088a71d07b4addeabda66a4e9415081"
   },
   "native_build_provenance": {
-    "file": "docs/data/native-build-0.2.185.json",
-    "sha256": "3fbbfe3c5e4c5fb2502ac367864f77d6fc5454b57d97fe1d1dbe6294038230d9"
+    "file": "docs/data/native-build-0.2.186.json",
+    "sha256": "eab03f49ae8b40e216ae63e8865e94d0364bcd63a29e0c861b533f718fe73c6a"
   }
 }

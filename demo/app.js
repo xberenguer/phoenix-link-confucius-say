@@ -7,7 +7,10 @@ const canvas = $('#game');
 const context = canvas.getContext('2d', { alpha: false });
 const frame = context.createImageData(240, 135);
 let module, running = false, busy = false, failed = false;
+// Visibility and output interruptions share one clock pause; overlapping
+// reasons must not subtract the same wall-clock interval twice.
 let hiddenAt = document.hidden ? performance.now() : null, hiddenElapsed = 0;
+let soundPauseNotice = false, audioResumeInFlight = null;
 let lastSnapshot = {};
 const inputQueue = [];
 let selectorReleaseFence = false;
@@ -15,11 +18,15 @@ function consumeSelectorInputs() { blue?.consume(); black?.consume(); }
 const formatError = error => error?.message || String(error);
 
 class BrowserAudio {
-  constructor() { this.context = null; this.channels = []; this.masterValue = 26; this.magnification = 1; }
+  constructor() { this.context = null; this.channels = []; this.masterValue = 26; this.magnification = 1; this.stereo = true; }
   async enable() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return false;
-    this.context ||= new AudioContextClass({ latencyHint: 'interactive', sampleRate: 44100 });
+    if (this.context?.state === 'closed') throw new Error('Audio stopped. Reload to start a new session.');
+    if (!this.context) {
+      this.context = new AudioContextClass({ latencyHint: 'interactive', sampleRate: 44100 });
+      this.context.onstatechange = () => this.onStateChange?.();
+    }
     if (!this.masterNode) {
       this.masterNode = this.context.createGain();
       this.masterNode.connect(this.context.destination);
@@ -29,12 +36,12 @@ class BrowserAudio {
       }
     }
     await this.context.resume();
-    this.master(this.masterValue, this.magnification);
+    this.master(this.masterValue, this.magnification, this.stereo);
     return this.context.state === 'running';
   }
-  available() { return !!this.context && this.context.state !== 'closed'; }
+  available() { return this.context?.state === 'running'; }
   master(value, magnification, stereo = true) {
-    this.masterValue = value; this.magnification = magnification;
+    this.masterValue = value; this.magnification = magnification; this.stereo = stereo;
     // Pinned M5 S16 mixer: squared master/channel values, mono duplication
     // (or the matching stereo multiplier), then the final mixed-output >>8.
     // Digital gain is 2*mag*master²*channel²/2^36; acoustic output still differs.
@@ -93,6 +100,37 @@ class BrowserAudio {
   }
 }
 const audio = new BrowserAudio();
+function syncPlaybackPause() {
+  const interrupted = running && !!audio.context && !audio.available();
+  const pause = document.hidden || interrupted;
+  if (pause && hiddenAt === null) {
+    hiddenAt = performance.now(); blue?.cancel(); black?.cancel(); inputQueue.length = 0;
+  } else if (!pause && hiddenAt !== null) {
+    hiddenElapsed += performance.now() - hiddenAt; hiddenAt = null;
+  }
+  if (interrupted && !document.hidden && !failed) {
+    status.textContent = audio.context.state === 'closed'
+      ? 'Audio stopped. Reload to start a new session.'
+      : 'Sound is paused. Tap the game or a button to resume.';
+    soundPauseNotice = true;
+  } else if (!pause && soundPauseNotice && !failed) {
+    status.textContent = 'Sound resumed.'; soundPauseNotice = false;
+  }
+}
+audio.onStateChange = syncPlaybackPause;
+async function resumeGameAudio(event) {
+  if (event.type === 'keydown' && !['Space', 'Enter', 'ArrowRight', 'Escape'].includes(event.code)) return;
+  if (event.type === 'pointerdown' && !event.target.closest?.('#game, #blue, #black')) return;
+  if (event.target.closest?.('a, input, textarea') || !running || failed || document.hidden || !audio.context || audio.available()) return;
+  syncPlaybackPause();
+  // The recovery gesture cannot also spin, change a wager or leave a menu.
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (audioResumeInFlight) return;
+  audioResumeInFlight = audio.enable();
+  try { await audioResumeInFlight; syncPlaybackPause(); }
+  catch (error) { status.textContent = formatError(error); }
+  finally { audioResumeInFlight = null; }
+}
 
 const bridge = {
   audio,
@@ -129,6 +167,7 @@ function finishStartup() {
   status.textContent = 'Choose your denomination and bet, then insert a play-money voucher.';
   $('#cover').hidden = true;
   running = true;
+  syncPlaybackPause();
   // Read-only diagnostics; no scripted-result, forced-feature or testEngine API.
   window.phoenixDemo = { snapshot: () => ({ ...lastSnapshot }), sessionOnly: true, info: () => info, ready: () => running && !busy && !failed && !selectorReleaseFence };
   requestAnimationFrame(animationFrame);
@@ -136,6 +175,7 @@ function finishStartup() {
 
 async function animationFrame() {
   if (!running) return;
+  syncPlaybackPause();
   if (!busy && hiddenAt === null) {
     busy = true;
     try {
@@ -216,9 +256,13 @@ window.addEventListener('keyup', event => {
   if (event.code === 'ArrowRight' || event.code === 'Enter') black.release(event);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && hiddenAt === null) { blue.cancel(); black.cancel(); hiddenAt = performance.now(); audio.context?.suspend(); }
-  else if (!document.hidden && hiddenAt !== null) { hiddenElapsed += performance.now() - hiddenAt; hiddenAt = null; audio.context?.resume(); }
+  syncPlaybackPause();
+  if (!audio.context) return;
+  if (document.hidden) audio.context.suspend().catch(() => {});
+  else audio.enable().then(syncPlaybackPause).catch(() => { syncPlaybackPause(); });
 });
+document.addEventListener('pointerdown', resumeGameAudio, true);
+window.addEventListener('keydown', resumeGameAudio, true);
 window.addEventListener('blur', () => { blue.cancel(); black.cancel(); });
 
 if ('serviceWorker' in navigator) {
