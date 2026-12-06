@@ -481,7 +481,8 @@ hold_opening31::Observation holdOpeningAudio(){
 #else
  const auto music=audioMusicDiagnostics();
  return {audioReady()&&!audioMuted()&&audioVolume()>0,music.ready,
-         music.part==FeatureMusicPart::Hold&&music.playing,music.queuedFrames};
+         music.part==FeatureMusicPart::Hold&&music.playing,audioMusicGameHoldFramesQueued(),
+         audioMusicGameFiniteTailDurationMs()};
 #endif
 }
 void armHoldOpening(){

@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.2.187
+
+- Preserve the complete Collected phrase when its separate PCM cache is unavailable.
+- Start the next Hold opening lead only after game-owned Hold audio is submitted; menu auditions cannot start it.
+- Wait for a known finite source before the Hold lead, with a fixed bounded timeout.
+- Preserve new award events when returning from a Sound-menu audition.
+- Add actual music-worker, MP3 decoder, frontend gain and borrowed-buffer regressions.
+
 ## 0.2.186
 
 - Use the dedicated Wisdom fanfare when three Wisdoms award three extra Free Games, retaining its complete7.12-second phrase.

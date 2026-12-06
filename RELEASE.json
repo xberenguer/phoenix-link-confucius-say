@@ -1,6 +1,6 @@
 {
-  "version": "0.2.186",
-  "runtime_fingerprint": "315a52b8fb4e80ba437252ae804982de3c6fbe31b58f6aaf06e411c791108f4b",
+  "version": "0.2.187",
+  "runtime_fingerprint": "735eece7ec6bcc3b9dc8c424cbd91635f0f0a874c73cec4ec56c3ea2005a6440",
   "mathematical_family": "d49b86d78a20752cfe5093920be00d8ed862c6ccad56a6620d142c76caae4737",
   "local_model": "0x00020020",
   "source_body_files": 179,
@@ -22,20 +22,18 @@
     "feature_music.mp3",
     "phoenix_atlas.zlib"
   ],
-  "native_validation": "Standalone .186 images compiled and merged with source-bound assets; these standalone images have not been flashed. Private compact dual device verification is a separate record.",
-  "browser_version": "0.2.186",
-  "native_status_version": "0.2.186",
+  "native_validation": "Standalone .187 images compiled and merged with source-bound assets; these standalone images have not been flashed. Private compact dual device verification is a separate record.",
+  "browser_version": "0.2.187",
+  "native_status_version": "0.2.187",
   "repository": "https://github.com/xberenguer/phoenix-link-confucius-say",
   "browser_url": "https://xberenguer.github.io/phoenix-link-confucius-say/",
-  "status": "Audio entry continuity and audition isolation",
+  "status": "Finite audio tails and award ownership",
   "changes": [
-    "Use the dedicated Wisdom fanfare when three Wisdoms award three extra Free Games, retaining its complete7.12-second phrase.",
-    "Pause long entry fanfares with the game and resume their remaining samples after menus, mute or auditions.",
-    "Keep parked game completion audio out of Sound-menu auditions.",
-    "Recover interrupted browser audio on the next control gesture while preserving the game clock and queued audio.",
-    "Show the correct Free Games, Hold or Award audition name.",
-    "Remove five never-played legacy PCM banks while preserving every active cue and the existing Hold introduction clock.",
-    "Add reproducible cue-bank exports and source-bound queue, pause and borrowed-buffer checks."
+    "Preserve the complete Collected phrase when its separate PCM cache is unavailable.",
+    "Start the next Hold opening lead only after game-owned Hold audio is submitted; menu auditions cannot start it.",
+    "Wait for a known finite source before the Hold lead, with a fixed bounded timeout.",
+    "Preserve new award events when returning from a Sound-menu audition.",
+    "Add actual music-worker, MP3 decoder, frontend gain and borrowed-buffer regressions."
   ],
   "native_images": {
     "feature-assets.bin": {
@@ -43,12 +41,12 @@
       "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
     },
     "phoenix-confucius-app.bin": {
-      "bytes": 6028272,
-      "sha256": "c77e2a396547b54bff4559e5711932716d58715b4fd2e23ffce2c4975533142f"
+      "bytes": 6028640,
+      "sha256": "800456c2d03f278e233a863a9db2ff35b7f7a98e7419ebb3713f9348c50e9f5e"
     },
     "phoenix-confucius-sticks3.bin": {
-      "bytes": 6093808,
-      "sha256": "04a2e28d3c02c4fa80f2647f10dc93a924df6afb5ed2f28499491657b075a493"
+      "bytes": 6094176,
+      "sha256": "bd73800ede064e08c7c0c6cee585f7d8fb7b722359543c140e2ccc8980380225"
     }
   },
   "validation": {
@@ -68,7 +66,7 @@
     "sha256": "66cafde2acb75b5dff626ebb1f3879016088a71d07b4addeabda66a4e9415081"
   },
   "native_build_provenance": {
-    "file": "docs/data/native-build-0.2.186.json",
-    "sha256": "eab03f49ae8b40e216ae63e8865e94d0364bcd63a29e0c861b533f718fe73c6a"
+    "file": "docs/data/native-build-0.2.187.json",
+    "sha256": "1d64fb6dfe57bb7fce655878077af0e0279aa5d4e5fc896846836cecebc6c89c"
   }
 }

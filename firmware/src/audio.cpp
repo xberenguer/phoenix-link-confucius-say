@@ -386,7 +386,7 @@ void audioSetFeatureMusic(FeatureMusicPart part,bool beginAward){
  if(available&&!muted&&!gameplayPaused141&&!musicSuppressed&&!musicTesting&&!completionFencePending&&part!=FeatureMusicPart::Off){
   // Both programs begin with a scored attack. Preserve that opening and
   // submit the requested stage before an expensive transition render.
-  const auto live=audioMusicDiagnostics();const auto level=audioMusicProgramLevel(live.finiteDraining?live.part:part);
+  const auto live=audioMusicDiagnostics();const auto level=audioMusicProgramLevel(!beginAward&&live.finiteDraining?live.part:part);
   musicFadeLevel=level;musicGainQ8=uint16_t(level)*256;musicLevel=level;audioMusicVolume(level);
   if(beginAward)audioMusicBeginAward(part);else audioMusicRequest(part);
  }

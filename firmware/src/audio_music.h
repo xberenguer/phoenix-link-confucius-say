@@ -25,4 +25,8 @@ void audioMusicStop();
 uint32_t audioMusicStopFence();
 bool audioMusicStopFenceReady(uint32_t ticket);
 void audioMusicVolume(uint8_t value);
+// Game-only cumulative submissions exclude menu auditions and other sources.
+// Neither counter nor bounded source-duration hint is an acoustic timestamp.
+uint32_t audioMusicGameHoldFramesQueued();
+uint32_t audioMusicGameFiniteTailDurationMs();
 MusicDiagnostics audioMusicDiagnostics();

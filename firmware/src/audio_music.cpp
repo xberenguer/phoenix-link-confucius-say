@@ -32,6 +32,14 @@ std::atomic<uint32_t> requestWord{0};
 std::atomic<FeatureMusicPart> currentPart{FeatureMusicPart::Off};
 FeatureMusicPart requestPart(uint32_t word){return FeatureMusicPart(word&requestPartMask);}
 bool isAwardPart(FeatureMusicPart part){return part==FeatureMusicPart::MajorAward||part==FeatureMusicPart::BigAward;}
+bool isFinitePart(FeatureMusicPart part){return isAwardPart(part)||part==FeatureMusicPart::Collected;}
+constexpr uint32_t finiteDurationMs(FeatureMusicPart part){
+ const uint32_t frames=part==FeatureMusicPart::Collected?feature_music::collectedEndFrame-feature_music::collectedBeginFrame:
+  part==FeatureMusicPart::MajorAward?feature_music::majorAwardEndFrame-feature_music::awardBeginFrame:
+  part==FeatureMusicPart::BigAward?feature_music::bigAwardEndFrame-feature_music::awardBeginFrame:0;
+ return uint32_t((uint64_t(frames)*1000+44099)/44100);
+}
+std::atomic<uint32_t> gameHoldQueuedFrames{0},gameFiniteTailDurationMs{0};
 void publishRequest(FeatureMusicPart part,bool newAward=false);
 std::atomic<bool> ready{false},playing{false},fastPoint{false},collectedSourceReady{false},sourceFinished{false};
 std::atomic<bool> awardSourceReady{false};
@@ -118,20 +126,29 @@ void worker(void*){
    }
    selected=audition?&test:&game;selectedTest=audition;
    if(audition){test.active=FeatureMusicPart::Off;test.cached=false;}
-   selected->everQueued=false;selected->seenAwardEpoch=epoch;
+   selected->everQueued=false;
+   // A new audition starts at the current command. A returning GAME retains
+   // its processed epoch so a coalesced new game award is not swallowed.
+   if(audition)selected->seenAwardEpoch=epoch;
   }
   auto& active=selected->active;auto& configured=selected->configured;
   auto& everQueued=selected->everQueued;auto& mayRestartAt=selected->mayRestartAt;
   auto& cached=selected->cached;auto& cachedAt=selected->cachedAt;auto& cachedEnd=selected->cachedEnd;
   auto& beforeFrames=selected->beforeFrames;auto& beforeRetries=selected->beforeRetries;
   auto& seenAwardEpoch=selected->seenAwardEpoch;auto& stream=*selected->decoder;auto& twinStream=selected->twin;
+  // Publish only the parked/live GAME source. Audition frames and duration
+  // must not start or continually extend a game's first-respin wait.
+  if(!selectedTest){
+   const bool tail=isFinitePart(active)&&(cached?(cachedAt<cachedEnd||sink.queued()):(!stream.finished()||sink.queued()));
+   gameFiniteTailDurationMs=tail?finiteDurationMs(active):0;
+  }
   currentPart=active;
   if(contextChanged){
    // Diagnostics describe the restored game, not the last menu audition.
    playing=false;
    if(cached){rangeBegin=feature_music::awardBeginFrame;rangeEnd=feature_music::awardBeginFrame+cachedEnd;fastPoint=false;sourceFinished=cachedAt==cachedEnd;finiteDraining=cachedAt<cachedEnd;}
    else if(active==FeatureMusicPart::TwinFree){rangeBegin=twin_music_bank39::loopBegin;rangeEnd=twin_music_bank39::loopEnd;fastPoint=false;sourceFinished=finiteDraining=false;}
-   else{rangeBegin=uint32_t(stream.loopBegin());rangeEnd=uint32_t(stream.loopEnd());fastPoint=stream.loopSeekReady();sourceFinished=active!=FeatureMusicPart::Off&&stream.finished();finiteDraining=isAwardPart(active)&&!stream.finished();}
+   else{rangeBegin=uint32_t(stream.loopBegin());rangeEnd=uint32_t(stream.loopEnd());fastPoint=stream.loopSeekReady();sourceFinished=active!=FeatureMusicPart::Off&&stream.finished();finiteDraining=isFinitePart(active)&&!stream.finished();}
   }
   const uint32_t stop=stopGeneration.load(std::memory_order_acquire);
   if(stop!=seenStop){
@@ -139,7 +156,7 @@ void worker(void*){
    // A true stop/fault cancels both the live audition and the parked game.
    // Otherwise a protected parked award could resurrect after cancellation.
    for(auto* context:{&game,&test}){context->active=FeatureMusicPart::Off;context->everQueued=context->cached=false;context->mayRestartAt=millis()+40;}
-   currentPart=FeatureMusicPart::Off;playing=finiteDraining=false;
+   currentPart=FeatureMusicPart::Off;playing=finiteDraining=false;gameFiniteTailDurationMs=0;
   }
   // stop() publishes a mixer marker; it need not consume it synchronously.
   // Never acknowledge while a stopped buffer is still borrowed by lane6.
@@ -154,12 +171,13 @@ void worker(void*){
   if(newAward&&isAwardPart(wanted)&&active!=FeatureMusicPart::Off){
    M5.Speaker.stop(kChannel);active=FeatureMusicPart::Off;currentPart=active;
    playing=finiteDraining=false;everQueued=cached=false;mayRestartAt=millis()+40;
+   if(!selectedTest)gameFiniteTailDurationMs=0;
   }
-  // Finite streaming awards have the same UI-scope tail contract as the
-  // PSRAM cache. Explicit stop and a new award epoch still cancel above.
+  // Finite streaming sources, including low-memory Collected, retain their
+  // tail through ordinary UI changes. Stop/new award events still cancel.
   const bool keepTail=cached?(cachedAt<cachedEnd||sink.queued()):
-   (isAwardPart(active)&&(!stream.finished()||sink.queued()));
-  if(active!=FeatureMusicPart::Off&&active!=wanted&&!keepTail){M5.Speaker.stop(kChannel);active=FeatureMusicPart::Off;currentPart=active;playing=finiteDraining=false;everQueued=cached=false;mayRestartAt=millis()+40;}
+   (isFinitePart(active)&&(!stream.finished()||sink.queued()));
+  if(active!=FeatureMusicPart::Off&&active!=wanted&&!keepTail){M5.Speaker.stop(kChannel);active=FeatureMusicPart::Off;currentPart=active;playing=finiteDraining=false;everQueued=cached=false;mayRestartAt=millis()+40;if(!selectedTest)gameFiniteTailDurationMs=0;}
   if(wanted==FeatureMusicPart::Off&&active==FeatureMusicPart::Off){
    vTaskDelay(pdMS_TO_TICKS(4));continue;
   }
@@ -181,7 +199,7 @@ void worker(void*){
     if(wanted==FeatureMusicPart::TwinFree){
      rangeBegin=twin_music_bank39::loopBegin;rangeEnd=twin_music_bank39::loopEnd;fastPoint=false;
     }
-    beforeFrames=beforeRetries=0;finiteDraining=isAwardPart(wanted);
+    beforeFrames=beforeRetries=0;finiteDraining=isFinitePart(wanted);
    }
    active=wanted;currentPart=active;sourceFinished=false;
   }
@@ -216,10 +234,12 @@ void worker(void*){
   if(stream.loops()!=beforeLoops&&elapsed>maxWrapUs.load(std::memory_order_relaxed))maxWrapUs.store(elapsed,std::memory_order_relaxed);
   // Counters remain cumulative even when a new program reinitializes the
   // decoder. A finite source draining normally is not an underrun.
-  queuedFrames+=uint32_t(stream.framesQueued()-beforeFrames);retries+=stream.retries()-beforeRetries;loops+=stream.loops()-beforeLoops;
+  const uint32_t newlyQueued=uint32_t(stream.framesQueued()-beforeFrames);queuedFrames+=newlyQueued;
+  if(active==FeatureMusicPart::Hold&&!selectedTest)gameHoldQueuedFrames+=newlyQueued;
+  retries+=stream.retries()-beforeRetries;loops+=stream.loops()-beforeLoops;
   beforeFrames=stream.framesQueued();beforeRetries=stream.retries();
   if(pumped){playing=true;everQueued=true;}
-  sourceFinished=stream.finished();finiteDraining=isAwardPart(active)&&(!stream.finished()||sink.queued());if(stream.finished()&&!sink.queued())playing=false;
+  sourceFinished=stream.finished();finiteDraining=isFinitePart(active)&&(!stream.finished()||sink.queued());if(stream.finished()&&!sink.queued())playing=false;
   vTaskDelay(pdMS_TO_TICKS(2));
  }
 }
@@ -279,6 +299,8 @@ uint32_t audioMusicStopFence(){publishRequest(FeatureMusicPart::Off);return stop
 bool audioMusicStopFenceReady(uint32_t ticket){return !M5.Speaker.isPlaying(kChannel)&&(!ready.load()||stopAcknowledged.load(std::memory_order_acquire)==ticket);}
 void audioMusicStop(){(void)audioMusicStopFence();}
 void audioMusicVolume(uint8_t value){M5.Speaker.setChannelVolume(kChannel,value);}
+uint32_t audioMusicGameHoldFramesQueued(){return gameHoldQueuedFrames.load();}
+uint32_t audioMusicGameFiniteTailDurationMs(){return gameFiniteTailDurationMs.load();}
 MusicDiagnostics audioMusicDiagnostics(){return {ready.load(),requestPart(requestWord.load())!=FeatureMusicPart::Off,playing.load(),fileBytes,queuedFrames.load(),loops.load(),retries.load(),underruns.load(),rangeBegin.load(),rangeEnd.load(),fastPoint.load(),maxPumpUs.load(),maxWrapUs.load(),currentPart.load(),collectedSourceReady.load(),sourceFinished.load(),audioCompletionReady(),completionBlock?uint32_t(completion_cache::frames):0,completionBlock?uint32_t(completion_cache::storageBytes):0,completionFNV,awardSourceReady.load(),awardBlock!=nullptr,finiteDraining.load(),awardBlock?uint32_t(award_cache::storageBytes):0,awardFNV,awardStarts.load(),awardLastStartDelayMs.load(),maxConfigureUs.load(),
 twin_music_bank39::rootAcceptedForDevice,ready.load()&&twinSourceAvailable39(),currentPart.load()==FeatureMusicPart::TwinFree,twin_music_bank39::hostReviewEnabled,
 twin_music_bank39::sampleRate,twin_music_bank39::frames,twin_music_bank39::pcmBytes,twin_music_bank39::loopBegin,twin_music_bank39::loopEnd,twin_music_bank39::pcmFNV1a,0};}
@@ -291,5 +313,7 @@ void audioMusicStop(){}
 uint32_t audioMusicStopFence(){return 0;}
 bool audioMusicStopFenceReady(uint32_t){return true;}
 void audioMusicVolume(uint8_t){}
+uint32_t audioMusicGameHoldFramesQueued(){return 0;}
+uint32_t audioMusicGameFiniteTailDurationMs(){return 0;}
 MusicDiagnostics audioMusicDiagnostics(){return {};}
 #endif
