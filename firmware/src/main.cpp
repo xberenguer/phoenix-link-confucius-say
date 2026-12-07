@@ -149,6 +149,7 @@ void reportStatus() {
   line+=String(",\"musicLoopSeekReady\":")+(music.loopSeekReady?"true":"false");line+=String(",\"musicMaxPumpUs\":")+music.maxPumpUs;line+=String(",\"musicMaxWrapUs\":")+music.maxWrapUs;
   line+=String(",\"musicAwardSourceReady\":")+(music.awardSourceReady?"true":"false");
   line+=String(",\"awardCacheReady\":")+(music.awardCacheReady?"true":"false")+",\"awardCacheBytes\":"+music.awardCacheBytes+",\"awardCacheFNV\":"+music.awardCacheFNV+",\"awardStarts\":"+music.awardStarts+",\"awardLastStartDelayMs\":"+music.awardLastStartDelayMs+",\"musicMaxConfigureUs\":"+music.maxConfigureUs+",\"musicFiniteDraining\":"+(music.finiteDraining?"true":"false");
+  line+=String(",\"musicAbandonedFiniteTails\":")+music.abandonedFiniteTails;
   line+=String(",\"musicPart\":")+unsigned(music.part);line+=String(",\"musicCollectedSourceReady\":")+(music.collectedSourceReady?"true":"false");line+=String(",\"musicSourceFinished\":")+(music.sourceFinished?"true":"false");
   line+=String(",\"completionCacheReady\":")+(music.completionCacheReady?"true":"false");line+=String(",\"completionCacheFrames\":")+music.completionFrames;line+=String(",\"completionCacheBytes\":")+music.completionBytes;line+=String(",\"completionCacheFNV\":")+music.completionFNV;
   line += ",\"usbTransport\":\"idf-usb-serial-jtag\"";

@@ -1,0 +1,121 @@
+--- pinned/Speaker_Class.inl
++++ private-candidate/Speaker_Class.inl
+@@ -39,6 +39,7 @@
+ #endif
+ 
+ #include <math.h>
++#include "phoenix_cancellable_i2s.h"
+ 
+ namespace m5
+ {
+@@ -595,6 +596,43 @@
+ #endif
+ 
+ 
++#if !defined (SDL_h_)
++    // Private Phoenix candidate, pinned ESP32-S3/IDF4 path only. The speaker
++    // task owns writes; IDF's internal mutex itself still waits indefinitely.
++    auto write_to_dma = [&](void* data, size_t bytes, TickType_t first_wait,
++                            bool* retried = nullptr) -> bool
++    {
++#if defined(CONFIG_IDF_TARGET_ESP32S3) && ESP_IDF_VERSION_MAJOR == 4
++      (void)first_wait;
++      const auto result = phoenix_i2s::writeAll(data, bytes,
++        std::max<TickType_t>(1, pdMS_TO_TICKS(20)),
++        [&](const uint8_t* payload, size_t remaining, size_t* written, uint32_t wait) {
++          return _spk_i2s_write(i2s_port, const_cast<uint8_t*>(payload), remaining, written, wait);
++        },
++        [&] { return self->_task_running.load(std::memory_order_acquire); },
++        [] { vTaskDelay(1); });
++      if (retried) { *retried = result.calls > 1; }
++      // A driver violating the count contract must not cause buffer reuse or
++      // a falsely successful delivery. Keep ownership until explicit end().
++      if (result.outcome == phoenix_i2s::Outcome::InvalidProgress)
++      {
++        while (self->_task_running.load(std::memory_order_acquire)) { vTaskDelay(1); }
++      }
++      return result.outcome == phoenix_i2s::Outcome::Complete;
++#else
++      size_t written = 0;
++      _spk_i2s_write(i2s_port, data, bytes, &written, first_wait);
++      if (first_wait == 0 && written < bytes)
++      {
++        if (retried) { *retried = true; }
++        _spk_i2s_write(i2s_port, static_cast<uint8_t*>(data) + written,
++                       bytes - written, &written, portMAX_DELAY);
++      }
++      return true;
++#endif
++    };
++#endif
++
+     while (self->_task_running.load(std::memory_order_acquire))
+     {
+       if (flg_nodata)
+@@ -624,8 +662,7 @@
+             {
+               memset(sound_buf32, 0, words * sizeof(int32_t));
+             }
+-            size_t write_bytes;
+-            _spk_i2s_write(i2s_port, sound_buf32, words * sizeof(int32_t), &write_bytes, portMAX_DELAY);
++            if (!write_to_dma(sound_buf32, words * sizeof(int32_t), portMAX_DELAY)) { goto speaker_task_output_done; }
+             flg_nodata = (0 == ulTaskNotifyTake( pdFALSE, 0 ));
+           }
+         }
+@@ -636,8 +673,7 @@
+           { // Gradual transition of DAC output to 0;
+             flg_i2s_started = spk_i2s_mute;
+             fill_dac(dma_buf_len, dac_fall);
+-            size_t write_bytes;
+-            _spk_i2s_write(i2s_port, sound_buf32, dma_buf_len * sizeof(int32_t), &write_bytes, portMAX_DELAY);
++            if (!write_to_dma(sound_buf32, dma_buf_len * sizeof(int32_t), portMAX_DELAY)) { goto speaker_task_output_done; }
+             if (self->_cfg.dac_zero_level == 0)
+             {
+               dac_offset = 0;
+@@ -657,8 +693,7 @@
+           }
+           while (!ulTaskNotifyTake( pdTRUE, 0 ) && --retry)
+           {
+-            size_t write_bytes;
+-            _spk_i2s_write(i2s_port, sound_buf32, dma_buf_len * sizeof(int32_t), &write_bytes, portMAX_DELAY);
++            if (!write_to_dma(sound_buf32, dma_buf_len * sizeof(int32_t), portMAX_DELAY)) { goto speaker_task_output_done; }
+           }
+ 
+           if (!retry)
+@@ -709,8 +744,7 @@
+         if (self->_cfg.use_dac && self->_cfg.dac_zero_level != 0 && self->_task_running.load(std::memory_order_acquire))
+         {
+           fill_dac(dma_buf_len, dac_rise);
+-          size_t write_bytes;
+-          _spk_i2s_write(i2s_port, sound_buf32, dma_buf_len * sizeof(int32_t), &write_bytes, portMAX_DELAY);
++          if (!write_to_dma(sound_buf32, dma_buf_len * sizeof(int32_t), portMAX_DELAY)) { goto speaker_task_output_done; }
+         }
+         flg_i2s_started = spk_i2s_run;
+       }
+@@ -1049,17 +1083,16 @@
+ #if defined (SDL_h_)
+         SDL_QueueAudio(1, sound_buf32, data_length * sizeof(int16_t));
+ #else
+-        size_t write_bytes;
+         size_t data_bytes = data_length * sizeof(int16_t) << self->_cfg.buzzer;
+-        _spk_i2s_write(i2s_port, sound_buf32, data_bytes, &write_bytes, 0);
+-        if (write_bytes < data_bytes) {
+-          auto sb8 = (uint8_t*)sound_buf32;
+-          _spk_i2s_write(i2s_port, &sb8[write_bytes], data_bytes - write_bytes, &write_bytes, portMAX_DELAY);
+-          buf_cnt = self->_cfg.dma_buf_count;
+-        }
+-#endif
+-      }
+-    }
++        bool retried = false;
++        if (!write_to_dma(sound_buf32, data_bytes, 0, &retried)) { goto speaker_task_output_done; }
++        if (retried) { buf_cnt = self->_cfg.dma_buf_count; }
++#endif
++      }
++    }
++#if !defined(SDL_h_)
++  speaker_task_output_done:
++#endif
+ #if defined ( SDL_h_ )
+     SDL_CloseAudioDevice(1);
+     SDL_CloseAudio();

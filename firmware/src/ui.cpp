@@ -54,6 +54,8 @@
 #include "gold_burn.h"
 #include "reference_gold_v0265.h"
 #include "audio.h"
+#include "double_major.h"
+#include "major_countup_window.h"
 #include "hold_opening31.h"
 #include "hold_initial_counter67.h"
 #include <M5Unified.h>
@@ -392,6 +394,14 @@ bool requestEntryCue(AudioCue cue,bool active,uint32_t elapsed){
  return true;
 #else
  (void)cue;(void)active;(void)elapsed;return true;
+#endif
+}
+
+bool requestPresentationCountUp(bool active,uint64_t action,uint8_t unit,uint32_t elapsed){
+#if !defined(UI_HOST_TEST) || defined(UI_WISDOM_BACKEND_TEST)
+ return audioSetPresentationCountUpWindow(active,action,unit,elapsed);
+#else
+ (void)active;(void)action;(void)unit;(void)elapsed;return true;
 #endif
 }
 
@@ -1158,6 +1168,29 @@ int64_t namedTitleTotal190(){
     !phoenix::money::add(namedAward(),grand,total)){enterAmountFault190();return 0;}
  return total;
 }
+namespace dm=double_major;
+std::optional<dm::Plan> doubleMajorPlan(){
+ if(engine.presentation.actionNumber!=engine.state.actions)return std::nullopt;
+ return dm::build(engine,visible);
+}
+uint32_t majorDuration(){const auto p=doubleMajorPlan();return p?dm::landmarksFor(*p).duration:feature_award::durationMs;}
+uint32_t majorMusicAt(){const auto p=doubleMajorPlan();return p?dm::landmarksFor(*p).coinPhrase:feature_award::musicAt;}
+uint32_t majorFountainAt(){const auto p=doubleMajorPlan();return p?dm::landmarksFor(*p).fountain:feature_award::fountainAt;}
+unsigned majorCueUnits(){
+ const auto& p=engine.presentation;
+ if(!p.valid||!p.holdSettled||!p.hasHeldResult||p.grandAwarded||p.grandWinMinor||p.actionNumber!=engine.state.actions)return 0;
+ if(const auto plan=doubleMajorPlan())return plan->units;
+ unsigned majors=0,index=0;
+ for(unsigned i=0;i<15;++i)if(phoenixCell(visible[i])&&visible[i].kind==phoenix::PrizeKind::Major){++majors;index=i;}
+ if(majors!=1||visible[index].multiplier!=1)return 0;
+ int64_t sum=0,unit=0;
+ if(!phoenix::Engine::cellBaseAmountMinor(visible[index],engine.state.coinValue,unit)||unit<=0)return 0;
+ for(unsigned i=0;i<15;++i){
+  int64_t value=0;if(!dm::sameLock(visible[i],p.heldResult[i])||
+   !phoenix::Engine::cellAmountMinor(visible[i],engine.state.coinValue,value)||!phoenix::money::add(sum,value,sum))return 0;
+ }
+ return p.phoenixWinMinor>=0&&sum==p.phoenixWinMinor&&engine.state.roundPayout>=sum?1:0;
+}
 // Only an unmixed Grand has a qualified title route. Failed startup material
 // and Grand+Major retain the complete existing aggregate WINNER presentation.
 bool grandTitleRoute185(){return engine.presentation.grandAwarded&&major_material153::grandHollow()&&!namedAward()&&!amountFailureShown190;}
@@ -1865,6 +1898,23 @@ void sourceCashText153(const char* value,int right,int y,unsigned size,uint16_t 
 // Unmixed Grand uses its own title; mixed awards retain the aggregate WINNER.
 bool drawHoldCenterWinner89(uint32_t now);
 std::string jackpotBoardMoney207(int64_t minor,unsigned tier);
+void awardPanelDouble(const dm::Plan& plan,uint32_t elapsed){
+ const auto sample=dm::sample(plan,elapsed);
+ const auto times=dm::landmarksFor(plan);
+ auto paint=[](int x,int y,uint16_t color,unsigned alpha){dot(x,y,color,alpha);};
+ if(elapsed>=500)authored_major112::titleWithReveal(elapsed,sample.fillSample,paint);
+ authored_major112::amountFrame(elapsed,paint);
+ if(sample.units){
+  const auto amount=jackpotBoardMoney207(sample.displayedMinor,2);unsigned size=20;
+  for(unsigned candidate:{20u,16u,10u}){size=candidate;if(wideCashWidth112(amount.c_str(),size)<=164)break;}
+  const int right=120+wideCashWidth112(amount.c_str(),size)/2,y=73+(20-int(size))/2;
+  sourceCashText153(amount.c_str(),right,y,size);
+ }
+ if(sample.revealBand)fireBand(22,34,196,66,sample.revealAge,times.revealEnd-times.reveal);
+ if(elapsed>=times.exit)fireBand(22,34,196,66,elapsed-times.exit,times.duration-times.exit);
+ if(elapsed>=feature_award::birdAt&&elapsed<feature_award::pickupAt)collectBird(elapsed-feature_award::birdAt);
+ if(sample.flight)drawPickupFlight(sample.pickupAge,RX+(plan.cell/3+.5f)*TW,RY+(plan.cell%3+.5f)*TH,120,83);
+}
 void awardPanel(uint32_t elapsed){
  auto paint=[](int x,int y,uint16_t color,unsigned alpha){dot(x,y,color,alpha);};
  if(grandTitleRoute185()){
@@ -1883,6 +1933,7 @@ void awardPanel(uint32_t elapsed){
   return;
  }
  if(engine.presentation.grandAwarded){drawHoldCenterWinner89(phaseAt+elapsed);return;}
+ if(const auto plan=doubleMajorPlan()){awardPanelDouble(*plan,elapsed);return;}
  if(elapsed>=500){
   authored_major112::title(elapsed,paint);
  }
@@ -2218,7 +2269,7 @@ void updateFeatureSounds(uint32_t now){
  // Source66: terminal Hold music continues to the completion handoff.
  // Revival and direct Grand retain their existing routing; no phase changes.
  if(!awaitingBonusResume&&(!endingLand||terminalHoldBed)){
-  if(phase==Phase::Jackpot&&elapsed>=feature_award::musicAt)part=FeatureMusicPart::MajorAward;
+  if(phase==Phase::Jackpot&&elapsed>=majorMusicAt())part=FeatureMusicPart::MajorAward;
   else if(phase==Phase::WinTransfer&&collectionFountain()&&elapsed>=feature_award::bigMusicAt)part=FeatureMusicPart::BigAward;
   else if(fountainContinuous&&fountainAwardMusic&&now-fountainMusicAt<spin_award::jingleMs){part=FeatureMusicPart::BigAward;continuousAward=true;}
   else if(revived)part=elapsed>=revival_timing::musicAt?FeatureMusicPart::Hold:cache?FeatureMusicPart::Off:FeatureMusicPart::Collected;
@@ -2305,6 +2356,12 @@ bool playWisdomStart87(uint32_t now){
 }
 void updateEntrySoundWindow(uint32_t now){
  const auto& p=engine.presentation;
+ // One current-state owner. There is no deferred frontend request queue.
+ if(phase==Phase::Jackpot){
+  const unsigned units=majorCueUnits();
+  const auto request=major_countup_window::select(true,p.actionNumber,units,uint32_t(now-phaseAt),audioCueDurationMs(AudioCue::CountUp));
+  if(request.exists){requestPresentationCountUp(request.active,request.action,request.unit,request.elapsed);return;}
+ }
  const bool initial=wisdomEntry30.cueStarted&&p.valid&&p.paidSpin&&!p.freeSpin&&
   (phase==Phase::Spin||phase==Phase::Expand||phase==Phase::Land||
    (phase==Phase::FreeIntro&&wisdomEntry30.stage==wisdom_ctrl30::Stage::Announcement));
@@ -2378,8 +2435,8 @@ void finishPhase(){switch(phase){
   case Phase::Expand:copy(target,engine.presentation.spinResult);copy(visible,target);displayBank=engine.state.roundOpen?engine.state.balance-engine.state.roundPayout:displayBank;beginLandCount();if(beginInitialWisdom30())break;startPhase(Phase::Land,700);break;
   case Phase::HoldWipe:if(!holdWipeRevealed)revealHold();startPhase(Phase::HoldIntro,std::max(1u,featureIntroDuration(false)-std::min(featureIntroDuration(false)-1,feature_entry::duration(holdEntryMeter))));break;
   case Phase::HoldIntro:holdView=true;heldMask=phoenix::Engine::phoenixMask(visible);if(engine.presentation.holdSettled&&!introChained)beginCollect();else ready();break;
-  case Phase::AwardIntro:startPhase(Phase::Jackpot,feature_award::durationMs);break;
-  case Phase::Jackpot:enterCollect(true);break;
+  case Phase::AwardIntro:startPhase(Phase::Jackpot,majorDuration());break;
+  case Phase::Jackpot:if(majorCueUnits())requestEntryCue(AudioCue::CountUp,false,0);enterCollect(true);break;
   case Phase::FreeIntro:
    if(wisdomEntry30.stage==wisdom_ctrl30::Stage::Announcement){acceptInitialWisdom30();break;}
    if(freeRetriggerIntro()&&featureAudioBusy())break;
@@ -3115,7 +3172,7 @@ void uiFrame(){if(initialized&&startupWager160&&view==View::Game&&phase==Phase::
    if(fountainContinuous){if(fountainStopMs!=UINT32_MAX&&elapsed>fountainStopMs&&elapsed-fountainStopMs>coin_motion::lifeMs)fountainActive=false;}
    else if(elapsed>=coin_motion::fountainDurationMs)fountainActive=false;
   }
-  if(!fountainActive&&phase==Phase::Jackpot&&now-phaseAt>=feature_award::fountainAt)startAwardFountain(phaseAt+feature_award::fountainAt,now,FeatureMusicPart::MajorAward);
+  if(!fountainActive&&phase==Phase::Jackpot&&now-phaseAt>=majorFountainAt())startAwardFountain(phaseAt+majorFountainAt(),now,FeatureMusicPart::MajorAward);
   if(phase==Phase::WinTransfer){
    const int64_t before=engine.state.roundPayout-engine.presentation.phoenixWinMinor;const uint32_t e=now-phaseAt;displayWin=before;
    if(collectionFountain()){

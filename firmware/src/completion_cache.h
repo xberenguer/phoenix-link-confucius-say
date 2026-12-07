@@ -5,7 +5,7 @@
 #include <cstring>
 namespace completion_cache {
 constexpr size_t frames=feature_music::collectedEndFrame-feature_music::collectedBeginFrame;
-constexpr size_t alignedFrames=(frames+1)&~size_t(1),storageBytes=alignedFrames*sizeof(int16_t)*2;
+constexpr size_t alignedFrames=(frames+1)&~size_t(1),scratchFrames=MusicStream::kFrames,storageBytes=(alignedFrames+scratchFrames)*sizeof(int16_t);
 static_assert(frames==collected_music_seek::frames,"Completion cache/source range mismatch");
 inline uint32_t checksum(const int16_t* p,size_t n){uint32_t h=2166136261u;for(size_t i=0;i<n;++i){const uint16_t v=uint16_t(p[i]);h=(h^uint8_t(v))*16777619u;h=(h^uint8_t(v>>8))*16777619u;}return h;}
 class CopySink final:public MusicSink {

@@ -36,6 +36,23 @@ template<class Dot>void title(uint32_t elapsed,Dot dot){
  }
  source_word_fire153::draw(elapsed,dot);
 }
+template<class Dot>void titleWithReveal(uint32_t elapsed,uint32_t fillElapsed,Dot dot){
+ const auto* filled=major_material153::filled();
+ const unsigned mix=filled?filledOpacity(fillElapsed):0;
+ for(unsigned y=0;y<source_major153::height;++y)for(unsigned x=0;x<source_major153::width;++x){
+  const unsigned at=y*source_major153::width+x,a=source_major153::hollowAlpha[at];
+  const unsigned face=mix?(unsigned(filled[at*3+2])*mix+127u)/255u:0;
+  if(a&&face<255){
+   const int d=major_title112_data::distanceQ16[at];
+   uint16_t color=source_major153::hollowRgb[at];
+   if(d>=-8)color=0x0000;
+   else if(d>=-28)color=hold_winner::shade(d>=-18?0xfde6:0xfd85,x/2,y/2,elapsed);
+   dot(left+int(x),top+int(y),color,a);
+  }
+  if(face)dot(left+int(x),top+int(y),uint16_t(filled[at*3]|unsigned(filled[at*3+1])<<8),face);
+ }
+ source_word_fire153::draw(elapsed,dot);
+}
 template<class Dot>void amountFrame(uint32_t elapsed,Dot dot){
  for(int y=71;y<98;++y)for(int x=31;x<209;++x)dot(x,y,0x0000,220);
  if(major_material153::bytes()){

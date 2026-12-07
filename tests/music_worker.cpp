@@ -36,7 +36,7 @@ static std::map<void*,size_t> allocations;
 void* audioWorkerTestAlloc(size_t n){if(denyCompletion&&n==completion_cache::storageBytes)return nullptr;void*p=std::malloc(n);if(p)allocations[p]=n;return p;}
 void audioWorkerTestFree(void*p){allocations.erase(p);std::free(p);}
 struct Borrow {const int16_t* p;size_t n;uint32_t rate,hash;double start,end;};
-struct Played {uint32_t at;size_t n;uint32_t hash;bool holdOpening;uint8_t gain;};
+struct Played {uint32_t at;size_t n;uint32_t hash;bool holdOpening;uint8_t gain,master;};
 static uint8_t channelGain[8]{};
 static std::deque<Borrow> testQueue;
 static std::vector<Played> played;
@@ -46,12 +46,13 @@ static size_t completedFrames=0,discardedFrames=0;
 static unsigned stopCalls=0;static bool delayStop=false;static double releaseAt=0;
 static uint32_t pcmHash(const int16_t*p,size_t n){uint32_t h=2166136261u;for(size_t i=0;i<n;++i){auto v=uint16_t(p[i]);h=(h^uint8_t(v))*16777619u;h=(h^uint8_t(v>>8))*16777619u;}return h;}
 bool browserAudioAvailable(){return true;}
-void browserAudioMaster(uint8_t,unsigned,bool){}void browserAudioGain(uint8_t c,uint8_t v){channelGain[c]=v;}
+static uint8_t masterLevel=0;
+void browserAudioMaster(uint8_t v,unsigned,bool){masterLevel=v;}void browserAudioGain(uint8_t c,uint8_t v){channelGain[c]=v;}
 unsigned browserAudioQueued(unsigned c){if(c!=6)return 0;for(auto&b:testQueue)assert(pcmHash(b.p,b.n)==b.hash);if(releaseAt&&millis()>=releaseAt){for(auto&b:testQueue)discardedFrames+=b.n;testQueue.clear();releaseAt=0;}while(!testQueue.empty()&&testQueue.front().end<=millis()){completedFrames+=testQueue.front().n;testQueue.pop_front();}return testQueue.size();}
 bool browserAudioPlay(const int16_t*p,size_t n,uint32_t r,bool stereo,uint32_t repeat,unsigned c,bool replace){
  assert(c==6&&!stereo&&repeat==1&&!replace&&p&&n&&r);if(browserAudioQueued(c)>=2)return false;
  const double start=testQueue.empty()?double(millis()):std::max(double(millis()),testQueue.back().end);
- testQueue.push_back({p,n,r,pcmHash(p,n),start,start+double(n)*1000/r});played.push_back({millis(),n,pcmHash(p,n),n==holdFirstPCM.size()&&!std::memcmp(p,holdFirstPCM.data(),n*sizeof(int16_t)),channelGain[c]});submitted.insert(submitted.end(),p,p+n);return true;
+ testQueue.push_back({p,n,r,pcmHash(p,n),start,start+double(n)*1000/r});played.push_back({millis(),n,pcmHash(p,n),n==holdFirstPCM.size()&&!std::memcmp(p,holdFirstPCM.data(),n*sizeof(int16_t)),channelGain[c],masterLevel});submitted.insert(submitted.end(),p,p+n);return true;
 }
 void browserAudioStop(int c){if(c>=0&&c!=6)return;++stopCalls;if(delayStop&&!testQueue.empty()){if(!releaseAt)releaseAt=millis()+6;}else{for(auto&b:testQueue)discardedFrames+=b.n;testQueue.clear();releaseAt=0;}}
 bool browserButtonPressed(unsigned){return false;}void browserPresent(const uint16_t*,int,int,uint8_t,uint8_t){}
@@ -107,7 +108,7 @@ int main(int argc,char**argv){
  assert(argc==2);const std::string mode=argv[1];if(mode=="policy"){policy();return 0;}denyCompletion=mode!="healthy-hold";audioInit(false);audioSetVolume(26);audioSetMuted(false);awaitYield();assert(audioMusicDiagnostics().ready&&audioMusicDiagnostics().completionCacheReady==!denyCompletion);
  struct FirstSink:MusicSink{unsigned queued()const override{return 0;}bool play(const int16_t*p,size_t n,uint32_t)override{holdFirstPCM.assign(p,p+n);return true;}} firstSink;
  MusicStream reference;assert(reference.init(compressed,fileBytes)&&reference.setLoopRegion(feature_music::loopBeginFrame,feature_music::loopEndFrame)&&reference.pump(firstSink));reference.close();
- if(mode!="healthy-hold"&&mode!="audition-no-game"&&mode.find("epoch-")!=0){audioSetFeatureMusic(FeatureMusicPart::Collected);step(0);assert(audioMusicDiagnostics().part==FeatureMusicPart::Collected);assert(!played.front().holdOpening);}
+ if(mode!="healthy-hold"&&mode!="audition-no-game"&&mode.find("epoch-")!=0&&mode.find("muted-award-")!=0){audioSetFeatureMusic(FeatureMusicPart::Collected);step(0);assert(audioMusicDiagnostics().part==FeatureMusicPart::Collected);assert(!played.front().holdOpening);}
  const unsigned sourceFrames=feature_music::collectedEndFrame-feature_music::collectedBeginFrame;
  uint32_t switchAt=0,holdAt=0,leadAt=0;unsigned framesAtSwitch=0,completedAtHold=0;bool earlyLead=false;
  if(mode.find("epoch-")==0){
@@ -154,7 +155,7 @@ int main(int argc,char**argv){
   const auto start=played.size();audioUpdate(millis());until(1200);assert(played.size()>start&&played[start].gain==180);
   assert(audioMusicDiagnostics().part==FeatureMusicPart::Collected);
  }else if(mode=="audition-no-game"){
-  audioMusicRoute(FeatureMusicPart::MajorAward,false,true);until(1000);
+  audioMusicBeginAudition(FeatureMusicPart::MajorAward);audioMusicRoute(FeatureMusicPart::MajorAward,false,true);until(1000);
   assert(audioMusicDiagnostics().part==FeatureMusicPart::MajorAward&&audioMusicDiagnostics().finiteDraining);
   assert(!audioMusicGameFiniteTailDurationMs()&&!audioMusicGameHoldFramesQueued());
   audioMusicRoute(FeatureMusicPart::Hold,false,false);until(1500);
@@ -163,8 +164,33 @@ int main(int argc,char**argv){
   until(1000);audioMusicBeginAward(FeatureMusicPart::MajorAward);step();until(1200);assert(audioMusicDiagnostics().part==FeatureMusicPart::MajorAward&&audioMusicDiagnostics().awardStarts==1);audioMusicRequest(FeatureMusicPart::MajorAward);until(1400);assert(audioMusicDiagnostics().awardStarts==1);audioMusicBeginAward(FeatureMusicPart::MajorAward);until(1600);assert(audioMusicDiagnostics().awardStarts==2);
  }else if(mode=="healthy-hold"){
   until(3950);switchAt=millis();audioMusicRequest(FeatureMusicPart::Hold);step(0);assert(audioMusicDiagnostics().part==FeatureMusicPart::Hold&&audioMusicDiagnostics().playing);holdAt=millis();assert(holdAt==3950&&played.front().holdOpening);
+ }else if(mode=="muted-timeline"||mode=="muted-entire-tail"){
+  until(1000);const auto start=submitted.size();audioSetMuted(true);audioUpdate(millis());assert(masterLevel==0);
+  until(3000);assert(submitted.size()>start+60000);for(const auto&e:played)if(e.at>=1000)assert(e.master==0);
+  if(mode=="muted-entire-tail"){
+   until(6000);assert(audioMusicDiagnostics().sourceFinished&&submitted.size()==sourceFrames);
+   audioSetFeatureMusic(FeatureMusicPart::Hold);audioUpdate(millis());until(6300);
+   assert(audioMusicDiagnostics().part==FeatureMusicPart::Hold&&gameHoldFrames()>0&&masterLevel==0);
+   audioSetMuted(false);until(7000);assert(audioMusicDiagnostics().part==FeatureMusicPart::Hold);
+  }else{
+   audioSetMuted(false);assert(masterLevel==26);until(5000);
+   assert(submitted.size()==sourceFrames&&completedFrames==sourceFrames&&!discardedFrames);
+   assert(pcmHash(submitted.data(),sourceFrames)==collected_music_seek::decodedFNV);
+  }
+ }else if(mode=="muted-menu-resume"){
+  until(1000);audioSetMuted(true);audioUpdate(millis());until(1500);const auto before=played.size();audioSetGameplayPaused(true);step();
+  until(3000);assert(played.size()==before&&masterLevel==0);audioSetGameplayPaused(false);audioUpdate(millis());until(3600);
+  assert(played.size()>before&&masterLevel==0);audioSetMuted(false);until(7000);
+  assert(submitted.size()==sourceFrames&&completedFrames==sourceFrames&&!discardedFrames&&pcmHash(submitted.data(),sourceFrames)==collected_music_seek::decodedFNV);
+ }else if(mode=="muted-award-major"||mode=="muted-award-big"){
+  const auto part=mode=="muted-award-major"?FeatureMusicPart::MajorAward:FeatureMusicPart::BigAward;
+  audioSetMuted(true);audioSetFeatureMusic(part,true);audioUpdate(millis());until(1000);
+  assert(masterLevel==0&&audioMusicDiagnostics().awardStarts==1&&audioMusicDiagnostics().part==part&&!played.empty());
+  for(const auto&e:played)assert(e.master==0);
+  audioSetFeatureMusic(part,true);until(1300);assert(audioMusicDiagnostics().awardStarts==2&&masterLevel==0);
+  audioSetMuted(false);until(1600);assert(masterLevel==26&&audioMusicDiagnostics().awardStarts==2&&audioMusicDiagnostics().part==part);
  }else if(mode=="mute-resume"||mode=="menu-resume"){
-  until(1000);if(mode=="mute-resume")audioSetMuted(true);else audioSetGameplayPaused(true);step();const auto n=played.size();until(3000);assert(played.size()==n);if(mode=="mute-resume")audioSetMuted(false);else audioSetGameplayPaused(false);until(7000);assert(pcmHash(submitted.data(),submitted.size())==collected_music_seek::decodedFNV&&submitted.size()==sourceFrames&&completedFrames==sourceFrames&&!discardedFrames);
+  until(1000);if(mode=="mute-resume")audioSetMuted(true);else audioSetGameplayPaused(true);step();const auto n=played.size();until(3000);if(mode=="mute-resume"){assert(played.size()>n&&masterLevel==0);}else assert(played.size()==n);if(mode=="mute-resume")audioSetMuted(false);else audioSetGameplayPaused(false);until(7000);assert(pcmHash(submitted.data(),submitted.size())==collected_music_seek::decodedFNV&&submitted.size()==sourceFrames&&completedFrames==sourceFrames&&!discardedFrames);
  }else if(mode=="eof-drain"){
   while(!audioMusicDiagnostics().sourceFinished)step();assert(!testQueue.empty());switchAt=millis();audioMusicRequest(FeatureMusicPart::Hold);while(millis()<6000){if(audioMusicDiagnostics().part==FeatureMusicPart::Hold&&audioMusicDiagnostics().playing){holdAt=millis();completedAtHold=completedFrames;break;}step();}
   assert(holdAt&&completedAtHold==sourceFrames&&!discardedFrames);
@@ -175,11 +201,11 @@ int main(int argc,char**argv){
   assert(submitted.size()==sourceFrames&&completedFrames==sourceFrames&&!discardedFrames&&pcmHash(submitted.data(),submitted.size())==collected_music_seek::decodedFNV);
   assert(audioMusicDiagnostics().part==FeatureMusicPart::Off&&!audioMusicDiagnostics().finiteDraining);
  }else if(mode=="stop-audition"){
-  until(3950);audioMusicRoute(FeatureMusicPart::Hold,true,false);step(0);audioMusicRoute(FeatureMusicPart::Hold,false,true);until(4550);delayStop=true;const auto ticket=audioMusicStopFence();step();assert(!audioMusicStopFenceReady(ticket));until(4560);assert(audioMusicStopFenceReady(ticket));const auto n=played.size();audioMusicRoute(FeatureMusicPart::Off,false,false);until(8000);assert(played.size()==n&&audioMusicDiagnostics().part==FeatureMusicPart::Off&&!audioMusicDiagnostics().finiteDraining);
+  until(3950);audioMusicRoute(FeatureMusicPart::Hold,true,false);step(0);audioMusicBeginAudition(FeatureMusicPart::Hold);audioMusicRoute(FeatureMusicPart::Hold,false,true);until(4550);delayStop=true;const auto ticket=audioMusicStopFence();step();assert(!audioMusicStopFenceReady(ticket));until(4560);assert(audioMusicStopFenceReady(ticket));const auto n=played.size();audioMusicRoute(FeatureMusicPart::Off,false,false);until(8000);assert(played.size()==n&&audioMusicDiagnostics().part==FeatureMusicPart::Off&&!audioMusicDiagnostics().finiteDraining);
  }else if(mode=="audition-lead"){
   until(3950);hold_opening31::State opening;opening.arm(millis(),gameHoldFrames());
   audioMusicRoute(FeatureMusicPart::Hold,true,false);step(0);
-  audioMusicRoute(FeatureMusicPart::Hold,false,true);until(4550);assert(audioMusicDiagnostics().part==FeatureMusicPart::Hold&&audioMusicDiagnostics().playing&&audioMusicGameFiniteTailDurationMs()==4671&&!gameHoldFrames());
+  audioMusicBeginAudition(FeatureMusicPart::Hold);audioMusicRoute(FeatureMusicPart::Hold,false,true);until(4550);assert(audioMusicDiagnostics().part==FeatureMusicPart::Hold&&audioMusicDiagnostics().playing&&audioMusicGameFiniteTailDurationMs()==4671&&!gameHoldFrames());
   audioMusicRoute(FeatureMusicPart::Hold,false,false);opening.blocked(millis()-600,observation());earlyLead=opening.stage==hold_opening31::Stage::Lead;if(earlyLead)leadAt=millis();
   assert(!earlyLead);
   switchAt=millis();while(millis()<8000){for(const auto&e:played)if(!holdAt&&e.at>=switchAt&&e.holdOpening)holdAt=e.at;const auto before=opening.stage;opening.blocked(millis()-600,observation());if(before!=hold_opening31::Stage::Lead&&opening.stage==hold_opening31::Stage::Lead)leadAt=millis();if(holdAt&&opening.stage==hold_opening31::Stage::Ready)break;step();}

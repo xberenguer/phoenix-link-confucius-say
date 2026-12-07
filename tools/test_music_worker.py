@@ -22,6 +22,8 @@ CASES = (
     'eof-drain', 'long-stall', 'off-tail', 'stop-audition',
     'epoch-new-big', 'epoch-new-major', 'epoch-same', 'epoch-duplicate',
     'epoch-off', 'epoch-hold', 'epoch-stop', 'epoch-wrap',
+    'muted-timeline', 'muted-entire-tail', 'muted-menu-resume',
+    'muted-award-major', 'muted-award-big',
 )
 
 

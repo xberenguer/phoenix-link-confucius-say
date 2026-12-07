@@ -1,0 +1,47 @@
+{
+  "status": "PASS191_TARGET_BUILD_AND_SOURCE_IMAGE_IDENTITY_NOT_PHYSICAL_PLAYBACK",
+  "version": "0.2.191",
+  "target_proof_sha256": "eb35cf71a918f60d20f0941e69b704946d286d15b8475a274c3685414a5c40a2",
+  "image_proof_sha256": "e957a6337cb16b90dc57dfa00595ca4ba86a9a4377e7d24189b246c9c70211a0",
+  "images": [
+    {
+      "image": "stock",
+      "bytes": 6032352,
+      "sha256": "12c80665d6f61493e3bb714df072ae882b387d934ab9202872e6bfb9af32deb9",
+      "segments": 5,
+      "segment_checksum_and_embedded_digest": true,
+      "ELF_descriptor_digest_matches": true
+    },
+    {
+      "image": "compact",
+      "bytes": 4068688,
+      "sha256": "4c31aa2eaa5b0a80e65a1820590aab77051969451f5daae4b3d2a0ce0d70d2a4",
+      "segments": 5,
+      "segment_checksum_and_embedded_digest": true,
+      "ELF_descriptor_digest_matches": true
+    },
+    {
+      "image": "Blackjack",
+      "bytes": 2121600,
+      "sha256": "1cc211c0c7c9d5fe6d0ab7df9ee1510f443d31cba2eb80f1fc1bce9428a49169",
+      "segments": 5,
+      "segment_checksum_and_embedded_digest": true,
+      "ELF_descriptor_digest_matches": false
+    }
+  ],
+  "capacity": {
+    "phoenix": {
+      "bytes": 4068688,
+      "capacity": 4194304,
+      "free_bytes": 125616
+    },
+    "blackjack": {
+      "bytes": 2121600,
+      "capacity": 2121728,
+      "free_bytes": 128
+    }
+  },
+  "source_acceptance_receipt_remains_original_host_qualification": true,
+  "physical_flash_verified": false,
+  "publication": false
+}

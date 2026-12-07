@@ -1,5 +1,6 @@
 #include <M5Unified.h>
 #include "audio.h"
+#include "major_countup_window.h"
 #include "audio_cues.h"
 #include "audio_music.h"
 #include <algorithm>
@@ -23,7 +24,7 @@ std::array<unsigned,8> gains{};
 std::vector<Event> events;
 unsigned master=0,magnification=0,stops=0;
 bool speakerAvailable=true;
-unsigned playCalls=0,rejectCall=0,rejectFromCall=0;bool deferredStop=false;
+unsigned playCalls=0,rejectCall=0,rejectFromCall=0,rejectFrames=0;bool deferredStop=false;
 std::array<uint64_t,8> releaseAt{};
 static uint32_t pcmHash(const int16_t*p,size_t n){uint32_t h=2166136261u;for(size_t i=0;i<n;++i){const auto v=uint16_t(p[i]);h=(h^uint8_t(v))*16777619u;h=(h^uint8_t(v>>8))*16777619u;}return h;}
 bool browserAudioAvailable(){return speakerAvailable;}
@@ -32,7 +33,7 @@ void browserAudioGain(uint8_t c,uint8_t v){gains[c]=v;}
 unsigned browserAudioQueued(unsigned c){auto&q=lanes[c];if(releaseAt[c]&&absoluteNow>=releaseAt[c]){q.clear();releaseAt[c]=0;}while(!q.empty()&&q.front().end<=absoluteNow)q.pop_front();for(auto&v:q)assert(pcmHash(v.data,v.frames)==v.fnv);return unsigned(q.size());}
 bool browserAudioPlay(const int16_t*p,size_t n,uint32_t r,bool stereo,uint32_t count,unsigned c,bool replace){
  assert(c<8&&p&&n&&r&&count==1&&!stereo);
- if(++playCalls==rejectCall||(rejectFromCall&&playCalls>=rejectFromCall))return false;
+ if(++playCalls==rejectCall||(rejectFromCall&&playCalls>=rejectFromCall)||(rejectFrames&&n==rejectFrames))return false;
  if(replace)lanes[c].clear();if(browserAudioQueued(c)>=2)return false;
  const auto start=lanes[c].empty()?absoluteNow:std::max(absoluteNow,lanes[c].back().end);
  lanes[c].push_back({start,start+(n*1000ull+r-1)/r,p,n,pcmHash(p,n)});
@@ -45,6 +46,7 @@ static MusicDiagnostics music{};static FeatureMusicPart requested=FeatureMusicPa
 bool audioMusicInit(){music.ready=true;music.awardSourceReady=true;music.twinSourceReady=true;return true;}
 void audioMusicRequest(FeatureMusicPart p){requested=p;}
 void audioMusicRoute(FeatureMusicPart p,bool,bool){requested=p;}
+void audioMusicBeginAudition(FeatureMusicPart){}
 void audioMusicBeginAward(FeatureMusicPart p){requested=p;}
 void audioMusicStop(){requested=FeatureMusicPart::Off;}
 uint32_t audioMusicStopFence(){audioMusicStop();return 1;}
@@ -61,11 +63,143 @@ static void resumed(const int16_t* source,unsigned offset){
  std::array<int16_t,88> expected{};for(unsigned i=0;i<88;++i)expected[i]=int16_t(int32_t(source[offset+i])*int32_t(i)/87);
  assert(p.fnv==pcmHash(expected.data(),expected.size()));
 }
+// Test transaction adapter: production UI owns exactly one synchronous publisher.
+static void publishTestSelected(major_countup_window::Request request, AudioCue freeCue,
+ bool freeActive, uint32_t freeElapsed, unsigned& publications) {
+ ++publications;
+ if(request.exists)audioSetPresentationCountUpWindow(request.active,request.action,request.unit,request.elapsed);
+ else audioSetEntryCueWindow(freeCue,freeActive,freeElapsed);
+}
+static void runPresentationCase(const std::string& mode) {
+ const auto* source=clips[static_cast<size_t>(AudioCue::CountUp)].samples;
+ const unsigned count=audioCueInfo(AudioCue::CountUp).frames;
+ auto pub=[](uint64_t action,unsigned unit,uint32_t elapsed,bool active=true){return audioSetPresentationCountUpWindow(active,action,uint8_t(unit),elapsed);};
+ assert(count==24696&&audioCueDurationMs(AudioCue::CountUp)==1120);
+ if(mode=="presentation-lane"){
+  assert(audioPlay(AudioCue::CountUp));assert(events.back().channel==3);
+  assert(pub(10,1,0));assert(events.back().channel==4&&events.back().frames==count&&lanes[4].front().data==source);
+  assert(pub(10,1,100,false));assert(lanes[4].empty()&&!lanes[3].empty());
+ }else if(mode=="presentation-late-first"){
+  assert(pub(10,1,300));resumed(source,6615);assert(events.size()==2&&events.front().channel==4);
+ }else if(mode=="presentation-expired-first"){
+  assert(pub(10,1,1120));assert(events.empty()&&!audioFeatureBusy());
+  assert(pub(10,1,0));assert(events.empty());
+  assert(pub(10,2,5000,false));assert(pub(10,2,0));assert(events.empty());
+ }else if(mode=="presentation-end-boundary"){
+  assert(pub(10,1,1119));assert(events.size()==1&&events.back().frames==23);
+  assert(pub(10,1,1120));assert(!browserAudioQueued(4));assert(pub(10,1,1119));assert(events.size()==1);
+ }else if(mode=="presentation-busy"){
+  assert(audioPlay(AudioCue::CashIn));assert(pub(10,1,0));assert(events.size()==1);
+  tick(500);assert(pub(10,1,500));assert(events.size()==1);
+  tick(721);assert(events.size()==1);assert(pub(10,1,721));resumed(source,15898);assert(events.size()==3);
+ }else if(mode=="presentation-busy-expired"){
+  assert(audioPlay(AudioCue::FreeStart));assert(pub(10,1,0));tick(1120);assert(pub(10,1,1120));assert(events.size()==1&&browserAudioQueued(4));
+  tick(7000);assert(events.size()==1&&!audioFeatureBusy());assert(pub(10,1,0));assert(events.size()==1);
+ }else if(mode=="presentation-pause"||mode=="presentation-audition"){
+  assert(pub(10,1,0));tick(300);assert(pub(10,1,300));audioSetGameplayPaused(true);
+  if(mode=="presentation-audition")assert(audioTestAwardMusic());
+  const auto before=events.size();tick(2300);assert(events.size()==before);
+  audioSetGameplayPaused(false);tick(2301);assert(events.size()==before);
+  assert(pub(10,1,300));resumed(source,6615);assert(events.size()==before+2);
+  assert(pub(10,1,200));assert(events.size()==before+2); // rewind doesn't restart
+ }else if(mode=="presentation-mute"||mode=="presentation-zero"){
+  assert(pub(10,1,0));tick(300);assert(pub(10,1,300));
+  if(mode=="presentation-mute")audioSetMuted(true);else audioSetVolume(0);
+  tick(700);assert(pub(10,1,700));assert(events.size()==1);
+  if(mode=="presentation-mute")audioSetMuted(false);else audioSetVolume(26);
+  tick(701);assert(events.size()==1);assert(pub(10,1,701));resumed(source,15457);
+ }else if(mode=="presentation-muted-expiry"){
+  audioSetMuted(true);assert(pub(10,1,0));tick(1120);assert(pub(10,1,1120));audioSetMuted(false);
+  assert(pub(10,1,0));assert(events.empty()&&!audioFeatureBusy());
+ }else if(mode=="presentation-skipped-gap"){
+  assert(pub(10,1,0));tick(1740);assert(pub(10,2,100));resumed(source,2205);
+  assert(events.size()==3); // local100>=oldlocal0 still starts unit2 by key
+ }else if(mode=="presentation-duplicate-rewind"){
+  assert(pub(10,1,100));assert(events.size()==2);
+  assert(pub(10,1,100)&&pub(10,1,0));assert(events.size()==2);
+  tick(1200);assert(pub(10,1,1200));assert(!audioFeatureBusy());
+  assert(pub(10,1,0));assert(events.size()==2);
+ }else if(mode=="presentation-stale-close"){
+  assert(pub(10,1,0));tick(1640);assert(pub(10,2,0));assert(events.size()==2&&browserAudioQueued(4));
+  assert(pub(10,1,1120,false));assert(browserAudioQueued(4));
+  assert(pub(9,2,0));assert(events.size()==2&&browserAudioQueued(4));
+  assert(audioSetEntryCueWindow(AudioCue::WisdomThreeStart,true,0));const auto before=events.size();
+  assert(pub(10,1,1120,false)&&pub(10,2,0));assert(events.size()==before&&browserAudioQueued(4));
+ }else if(mode=="presentation-stop"){
+  assert(pub(10,1,0));audioStop();assert(pub(10,1,0));assert(events.size()==1&&!audioFeatureBusy());
+  assert(pub(10,2,0));assert(events.size()==2);audioStopCue(AudioCue::CountUp);
+  assert(pub(10,2,0));assert(events.size()==2&&!audioFeatureBusy());
+ }else if(mode=="presentation-phase-skip"){
+  assert(pub(10,1,0));assert(audioSetEntryCueWindow(AudioCue::WisdomThreeStart,false,0));
+  assert(pub(10,1,0));assert(events.size()==1&&!audioFeatureBusy());
+  assert(audioSetEntryCueWindow(AudioCue::WisdomThreeStart,true,0));assert(events.back().frames==156996);
+ }else if(mode=="presentation-wrap"){
+  tick(UINT32_MAX-100);assert(pub(10,1,0));tick(100);assert(pub(10,1,201));audioSetGameplayPaused(true);
+  tick(1000);audioSetGameplayPaused(false);assert(pub(10,1,202));resumed(source,4454);
+ }else if(mode=="presentation-rejection"){
+  rejectFromCall=1;assert(pub(10,1,0));assert(audioFeatureBusy());tick(1119);assert(pub(10,1,1119));
+  tick(1120);assert(pub(10,1,1120));assert(!audioFeatureBusy()&&events.empty());
+  assert(pub(10,1,0));assert(events.empty());
+ }else if(mode=="presentation-tail-retime"){
+  rejectCall=2;assert(pub(10,1,300));assert(events.size()==1&&entry.tailPending);
+  tick(500);assert(events.size()==1); // never queue old tail before publication
+  assert(pub(10,1,800));resumed(source,17640);assert(events.size()==3);
+ }else if(mode=="presentation-tail-contiguous"){
+  rejectCall=2;assert(pub(10,1,300));assert(events.size()==1&&entry.tailPending);
+  assert(pub(10,1,300));assert(events.size()==2&&events.back().frames==count-6615-88);
+ }else if(mode=="presentation-borrow-release"){
+  assert(pub(10,1,100));assert(events.size()==2);deferredStop=true;audioSetGameplayPaused(true);
+  tick(50);audioSetGameplayPaused(false);assert(pub(10,2,150));assert(events.size()==2);
+  browserAudioQueued(4); // verifies all still-borrowed PCM hashes
+  tick(101);assert(events.size()==2);assert(pub(10,2,201));resumed(source,4432);assert(events.size()==4);
+ }else if(mode=="presentation-key-max-session"){
+  assert(pub(UINT64_MAX,1,0));tick(1640);assert(pub(UINT64_MAX,2,0));assert(events.size()==2);
+  assert(pub(UINT64_MAX-1,2,1120,false));assert(browserAudioQueued(4));
+  assert(pub(UINT64_MAX,2,1120));audioInit(false);assert(pub(1,1,0));assert(events.size()==3&&events.back().channel==4);
+ }else if(mode=="presentation-single-publisher"){
+  unsigned publications=0;
+  auto r=major_countup_window::select(true,10,2,8520,1120);publishTestSelected(r,AudioCue::WisdomThreeStart,false,0,publications);assert(publications==1&&events.size()==1);
+  tick(1780);r=major_countup_window::select(true,10,2,10300,1120);publishTestSelected(r,AudioCue::WisdomThreeStart,false,0,publications);resumed(source,3087);assert(publications==2&&events.size()==3);
+  // First Blue autoplay stop keeps phase/window; next skip closes phase.
+  r=major_countup_window::select(true,10,2,10300,1120);publishTestSelected(r,AudioCue::WisdomThreeStart,false,0,publications);assert(events.size()==3);
+  r=major_countup_window::select(false,10,2,10300,1120);publishTestSelected(r,AudioCue::WisdomThreeStart,false,0,publications);assert(!audioFeatureBusy());
+ }else if(mode=="presentation-third-key"){
+  assert(pub(10,1,0));tick(1640);assert(pub(10,2,0));tick(3280);assert(pub(10,3,0));
+  assert(events.size()==3&&events.back().channel==4&&events.back().frames==count);
+  assert(pub(10,2,1120,false));assert(browserAudioQueued(4));
+  assert(pub(10,3,0));assert(events.size()==3);
+ }else if(mode=="presentation-third-mute-expiry"){
+  assert(pub(10,3,100));resumed(source,2205);assert(events.size()==2);
+  audioSetMuted(true);tick(1200);assert(pub(10,3,1120));audioSetMuted(false);
+  assert(pub(10,3,0)&&events.size()==2&&!audioFeatureBusy());
+  assert(pub(11,1,0)&&events.size()==3);
+ }else if(mode=="presentation-third-borrow-release"){
+  assert(pub(10,2,100));assert(events.size()==2);deferredStop=true;audioSetGameplayPaused(true);
+  tick(50);audioSetGameplayPaused(false);assert(pub(10,3,150));assert(events.size()==2);
+  browserAudioQueued(4); // unchanged old borrowed ramp/tail must remain valid
+  tick(101);assert(pub(10,3,201));resumed(source,4432);assert(events.size()==4);
+ }else if(mode=="presentation-fourth-invalid"){
+  assert(pub(10,3,0));assert(!pub(10,4,0));
+  assert(events.size()==1&&browserAudioQueued(4));
+ }else if(mode=="presentation-free-selector"){
+  unsigned publications=0;major_countup_window::Request none;
+  publishTestSelected(none,AudioCue::FreeStart,true,0,publications);
+  assert(events.size()==1&&events.back().frames==141120&&events.back().channel==4);
+  publishTestSelected(none,AudioCue::FreeStart,false,0,publications);
+  publishTestSelected(none,AudioCue::WisdomThreeStart,true,0,publications);
+  assert(events.size()==2&&events.back().frames==156996&&publications==3);
+ }else assert(false);
+}
 #ifndef EXPECT_CUES
 #define EXPECT_CUES 11
 #endif
+#include "compact_completion.inc"
 int main(int argc,char**argv){assert(argc==2);const std::string mode=argv[1];assert(audioRegisterReferenceCues()==EXPECT_CUES);audioSetVolume(26);speakerAvailable=mode!="entry-not-ready";audioInit(false);assert(audioReady()==speakerAvailable&&magnification==3);tick(0);
- if(mode=="volume"){
+ if(mode=="entry-pending-preview"){runPriorEntryPreview();
+ }else if(mode=="completion-prior-entry-tail"){runPriorEntryCompletion();
+ }else if(mode.rfind("compact-",0)==0){runCompactCompletion(mode);
+ }else if(mode.rfind("presentation-",0)==0){runPresentationCase(mode);
+ }else if(mode=="volume"){
   audioSetVolume(255);assert(audioPlay(AudioCue::VolumePreview));assert(events.back().master==255);tick(25);assert(master==255);
   audioSetVolume(26);assert(audioPlay(AudioCue::VolumePreview));assert(events.back().master==255);tick(50);assert(master==26);
   assert(audioPlay(AudioCue::Selection));assert(events.back().master==26);
@@ -75,6 +209,61 @@ int main(int argc,char**argv){assert(argc==2);const std::string mode=argv[1];ass
   assert(events.size()==5&&audioDiagnostics().pending==0);
   for(unsigned i=0;i<5;++i){assert(events[i].at==i*170&&!events[i].replace);}
   assert(audioLandingsBusy());tick(2000);assert(!audioLandingsBusy());
+ }else if(mode=="landing-output-rejection"){
+  rejectFromCall=1;
+  for(unsigned i=0;i<5;++i)assert(audioQueueLanding(AudioCue::PhoenixFollow,now,now));
+  assert(audioDiagnostics().pending==5&&audioLandingsBusy());
+  tick(2999);assert(events.empty()&&audioLandingsBusy());
+  tick(3000);assert(events.empty()&&!audioLandingsBusy());
+  assert(audioDiagnostics().pending==0&&audioDiagnostics().failed==5&&audioDiagnostics().lastResult==AudioResult::QueueRejected);
+  rejectFromCall=0;tick(3001);assert(audioQueueLanding(AudioCue::PhoenixLand,now,now));
+  assert(events.size()==1&&audioDiagnostics().pending==0);
+ }else if(mode=="landing-output-recovers"){
+  rejectFromCall=1;
+  for(unsigned i=0;i<3;++i)assert(audioQueueLanding(AudioCue::PhoenixFollow,now,now));
+  tick(2999);rejectFromCall=0;tick(3000);tick(3001);tick(3002);
+  assert(events.size()==3&&audioDiagnostics().pending==0&&audioDiagnostics().failed==0);
+  for(const auto&e:events)assert(e.frames==audioCueInfo(AudioCue::PhoenixFollow).frames&&!e.replace);
+  tick(4000);assert(!audioLandingsBusy());
+ }else if(mode=="landing-output-paused"){
+  rejectFromCall=1;assert(audioQueueLanding(AudioCue::PhoenixLand,now,now));
+  tick(1000);audioSetGameplayPaused(true);tick(11000);
+  assert(audioLandingsBusy()&&audioDiagnostics().failed==0);
+  audioSetGameplayPaused(false);tick(11001);tick(14000);
+  assert(audioLandingsBusy()&&audioDiagnostics().failed==0);
+  tick(14001);assert(!audioLandingsBusy()&&audioDiagnostics().failed==1);
+ }else if(mode=="landing-output-busy"){
+  for(unsigned i=0;i<5;++i)assert(audioQueueLanding(AudioCue::PhoenixThird,now,now));
+  assert(events.size()==4&&audioDiagnostics().pending==1);
+  tick(500);assert(events.size()==4&&audioDiagnostics().failed==0);
+  tick(1001);assert(events.size()==5&&audioDiagnostics().pending==0&&audioDiagnostics().failed==0);
+  tick(2002);assert(!audioLandingsBusy());
+ }else if(mode=="landing-output-wrap"){
+  tick(UINT32_MAX-1000);rejectFromCall=1;assert(audioQueueLanding(AudioCue::ReelStop,now,now));
+  tick(1998);assert(audioLandingsBusy()&&audioDiagnostics().failed==0);
+  tick(1999);assert(!audioLandingsBusy()&&audioDiagnostics().failed==1);
+ }else if(mode=="landing-output-cue-specific"){
+  rejectFrames=audioCueInfo(AudioCue::PhoenixThird).frames;
+  assert(audioQueueLanding(AudioCue::PhoenixThird,now,now));
+  assert(audioQueueLanding(AudioCue::PhoenixFollow,now,now));
+  tick(3000);assert(events.size()==1&&events.back().frames==audioCueInfo(AudioCue::PhoenixFollow).frames);
+  assert(audioDiagnostics().failed==1&&audioDiagnostics().pending==0);
+ }else if(mode=="landing-output-busy-resets-fault"){
+  rejectFromCall=1;assert(audioQueueLanding(AudioCue::PhoenixLand,now,now));tick(2000);
+  rejectFromCall=0;for(unsigned i=0;i<4;++i)assert(audioPlay(AudioCue::PhoenixThird));
+  tick(2500);assert(audioDiagnostics().failed==0);
+  rejectFromCall=playCalls+1;tick(3001);tick(6000);assert(audioDiagnostics().failed==0&&audioLandingsBusy());
+  tick(6001);assert(audioDiagnostics().failed==1&&!audioLandingsBusy());
+ }else if(mode=="landing-output-clock-domain"){
+  tick(100000);rejectFromCall=1;assert(audioQueueLanding(AudioCue::PhoenixLand,5,5));
+  tick(102999);assert(audioLandingsBusy()&&audioDiagnostics().failed==0);
+  tick(103000);assert(!audioLandingsBusy()&&audioDiagnostics().failed==1);
+ }else if(mode=="landing-output-before-update"){
+  now=100000;absoluteNow=100000;rejectFromCall=1;
+  assert(audioQueueLanding(AudioCue::PhoenixLand,5,5));
+  tick(100001);assert(audioLandingsBusy()&&audioDiagnostics().failed==0);
+  tick(102999);assert(audioLandingsBusy()&&audioDiagnostics().failed==0);
+  tick(103000);assert(!audioLandingsBusy()&&audioDiagnostics().failed==1);
  }else if(mode=="raw-pause-tail-compatibility"){
   assert(audioPlay(AudioCue::WisdomThreeStart));tick(1000);audioSetGameplayPaused(true);
   tick(8000);assert(cueEvents(AudioCue::WisdomThreeStart)==1&&browserAudioQueued(4)==0);
@@ -93,6 +282,95 @@ int main(int argc,char**argv){assert(argc==2);const std::string mode=argv[1];ass
   for(unsigned i=0;i<5;++i)assert(audioPlay(AudioCue::CountUp));assert(!audioPlay(AudioCue::CountUp));assert(audioDiagnostics().pending==4);
   tick(10000);assert(events.size()==2&&events.back().at==10000&&audioDiagnostics().pending==3);
   tick(11121);tick(12242);tick(13363);assert(events.size()==5&&audioDiagnostics().pending==0);
+ }else if(mode=="fifo-output-rejection"||mode=="fifo-win-output-rejection"){
+  const auto cue=mode=="fifo-output-rejection"?AudioCue::CashIn:AudioCue::CountUp;
+  const auto channel=channelFor(cue);const auto duration=audioCueDurationMs(cue);
+  for(unsigned i=0;i<5;++i)assert(audioPlay(cue));
+  rejectFromCall=playCalls+1;
+  tick(duration);assert(audioDiagnostics().pending==4&&!browserAudioQueued(channel));
+  tick(duration+2999);assert(audioDiagnostics().pending==4&&audioDiagnostics().failed==0);
+  tick(duration+3000);assert(events.size()==1&&audioDiagnostics().pending==0&&audioDiagnostics().failed==4);
+  assert(audioDiagnostics().hardwareQueued==1&&audioDiagnostics().lastResult==AudioResult::QueueRejected&&!audioFeatureBusy());
+  rejectFromCall=0;assert(audioPlay(cue));assert(events.size()==2);
+ }else if(mode=="fifo-output-lanes-independent"){
+  assert(audioPlay(AudioCue::CountUp));assert(audioPlay(AudioCue::CountUp));
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::FreeStart));
+  rejectFrames=audioCueInfo(AudioCue::CountUp).frames;
+  tick(audioCueDurationMs(AudioCue::CashIn));assert(cueEvents(AudioCue::FreeStart)==1&&audioDiagnostics().pending==1);
+  const auto start=audioCueDurationMs(AudioCue::CountUp);tick(start);tick(start+3000);
+  assert(audioDiagnostics().pending==0&&audioDiagnostics().failed==1&&audioDiagnostics().hardwareQueued==3);
+  assert(browserAudioQueued(4)&&audioFeatureBusy());
+ }else if(mode=="fifo-output-cash-switch"){
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::WisdomThreeStart));assert(audioPlay(AudioCue::CashIn));
+  rejectFromCall=playCalls+1;const auto duration=audioCueDurationMs(AudioCue::CashIn);
+  tick(duration);tick(duration+2000);audioSetGameplayPaused(true);
+  tick(duration+4000);tick(duration+6999);assert(audioDiagnostics().failed==0&&audioDiagnostics().pending==2);
+  tick(duration+7000);assert(audioDiagnostics().failed==1&&audioDiagnostics().pending==1&&audioDiagnostics().lastCue==AudioCue::CashIn);
+  audioSetGameplayPaused(false);tick(duration+7001);tick(duration+10000);
+  assert(audioDiagnostics().failed==1&&audioDiagnostics().pending==1);
+  tick(duration+10001);assert(audioDiagnostics().failed==2&&audioDiagnostics().pending==0);
+ }else if(mode=="fifo-output-recovers"){
+  const auto duration=audioCueDurationMs(AudioCue::CashIn);
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::WisdomThreeStart));assert(audioPlay(AudioCue::FreeStart));
+  rejectFromCall=playCalls+1;tick(duration);tick(duration+2999);
+  rejectFromCall=0;tick(duration+3000);
+  assert(events.size()==2&&cueEvents(AudioCue::WisdomThreeStart)==1&&audioDiagnostics().pending==1&&audioDiagnostics().failed==0);
+  tick(duration+3000+audioCueDurationMs(AudioCue::WisdomThreeStart));
+  assert(events.size()==3&&cueEvents(AudioCue::FreeStart)==1&&audioDiagnostics().pending==0&&audioDiagnostics().failed==0);
+ }else if(mode=="fifo-output-paused"){
+  const auto duration=audioCueDurationMs(AudioCue::CashIn);
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::WisdomThreeStart));rejectFromCall=playCalls+1;
+  tick(duration);tick(duration+1000);audioSetGameplayPaused(true);tick(duration+11000);
+  assert(audioDiagnostics().pending==1&&audioDiagnostics().failed==0);
+  audioSetGameplayPaused(false);tick(duration+11001);tick(duration+14000);
+  assert(audioDiagnostics().pending==1&&audioDiagnostics().failed==0);
+  tick(duration+14001);assert(!audioFeatureBusy()&&audioDiagnostics().pending==0&&audioDiagnostics().failed==1);
+ }else if(mode=="fifo-cash-output-rejection"){
+  const auto duration=audioCueDurationMs(AudioCue::FreeStart);
+  assert(audioPlay(AudioCue::FreeStart));assert(audioPlay(AudioCue::WisdomThreeStart));assert(audioPlay(AudioCue::CashIn));
+  audioSetGameplayPaused(true);rejectFromCall=playCalls+1;tick(duration);tick(duration+3000);
+  assert(audioDiagnostics().pending==1&&audioDiagnostics().failed==1&&audioDiagnostics().lastCue==AudioCue::CashIn);
+  assert(cueEvents(AudioCue::CashIn)==0&&cueEvents(AudioCue::WisdomThreeStart)==0);
+  rejectFromCall=0;tick(duration+3100);assert(audioDiagnostics().pending==1);
+  audioSetGameplayPaused(false);tick(duration+3101);
+  assert(cueEvents(AudioCue::WisdomThreeStart)==1&&audioDiagnostics().pending==0&&audioDiagnostics().failed==1);
+ }else if(mode=="fifo-output-cue-specific"){
+  const auto duration=audioCueDurationMs(AudioCue::CashIn);
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::WisdomThreeStart));assert(audioPlay(AudioCue::FreeStart));
+  rejectFrames=audioCueInfo(AudioCue::WisdomThreeStart).frames;
+  tick(duration);tick(duration+3000);
+  assert(events.size()==2&&cueEvents(AudioCue::FreeStart)==1&&cueEvents(AudioCue::WisdomThreeStart)==0);
+  assert(audioDiagnostics().pending==0&&audioDiagnostics().failed==1&&audioDiagnostics().hardwareQueued==2);
+ }else if(mode=="fifo-output-busy-resets-fault"){
+  const auto duration=audioCueDurationMs(AudioCue::CashIn);
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::WisdomThreeStart));rejectFromCall=playCalls+1;
+  tick(duration);tick(duration+2000);rejectFromCall=0;
+  assert(queueNative(AudioCue::FreeStart,1,false));tick(duration+2001);
+  rejectFromCall=playCalls+1;tick(duration+2000+audioCueDurationMs(AudioCue::FreeStart));
+  const auto start=now;tick(start+2999);assert(audioDiagnostics().failed==0&&audioDiagnostics().pending==1);
+  tick(start+3000);assert(audioDiagnostics().failed==1&&audioDiagnostics().pending==0);
+ }else if(mode=="fifo-output-wrap"){
+  tick(UINT32_MAX-2000);assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::FreeStart));
+  rejectFromCall=playCalls+1;const uint32_t start=now+audioCueDurationMs(AudioCue::CashIn);tick(start);
+  tick(start+2999);assert(audioDiagnostics().pending==1&&audioDiagnostics().failed==0);
+  tick(start+3000);assert(audioDiagnostics().pending==0&&audioDiagnostics().failed==1&&!audioFeatureBusy());
+ }else if(mode=="fifo-output-stop-resets-fault"||mode=="fifo-output-mute-resets-fault"||mode=="fifo-output-init-resets-fault"){
+  const auto duration=audioCueDurationMs(AudioCue::CashIn);
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::WisdomThreeStart));rejectFromCall=playCalls+1;
+  tick(duration);tick(duration+2000);
+  if(mode=="fifo-output-stop-resets-fault")audioStopCue(AudioCue::WisdomThreeStart);
+  else if(mode=="fifo-output-mute-resets-fault"){audioSetMuted(true);audioSetMuted(false);}
+  else audioInit(false);
+  assert(audioDiagnostics().pending==0);rejectFromCall=0;
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::FreeStart));rejectFromCall=playCalls+1;
+  const auto start=now+duration;tick(start);tick(start+2999);
+  assert(audioDiagnostics().pending==1&&audioDiagnostics().failed==0);
+  tick(start+3000);assert(audioDiagnostics().pending==0&&audioDiagnostics().failed==1);
+ }else if(mode=="fifo-output-before-update"){
+  assert(audioPlay(AudioCue::CashIn));assert(audioPlay(AudioCue::FreeStart));
+  now=100000;absoluteNow=100000;rejectFromCall=playCalls+1;audioUpdate(now);
+  tick(102999);assert(audioDiagnostics().pending==1&&audioDiagnostics().failed==0);
+  tick(103000);assert(audioDiagnostics().pending==0&&audioDiagnostics().failed==1);
  }else if(mode=="raw-audition-cancellation"){
   assert(audioPlay(AudioCue::WisdomThreeStart));tick(1000);audioSetGameplayPaused(true);assert(audioTestAwardMusic());
   assert(!browserAudioQueued(4));audioSetGameplayPaused(false);tick(1001);assert(cueEvents(AudioCue::WisdomThreeStart)==1&&!browserAudioQueued(4));

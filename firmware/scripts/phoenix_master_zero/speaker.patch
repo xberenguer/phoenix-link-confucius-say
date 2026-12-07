@@ -1,0 +1,17 @@
+--- a/utility/Speaker_Class.inl
++++ b/utility/Speaker_Class.inl
+@@ -1044,6 +1044,14 @@
+             sound_buf32[idx >> 1] = (int32_t)(((uint32_t)(uint16_t)v1 << 16) | (uint16_t)v2);
+ #endif
+           } while (++idx < data_length);
++        }
++
++        // An idle channel retains interpolation history. Master mute gates
++        // that history as well as newly decoded PCM, without parking cursors.
++        // DAC bias and one-bit buzzer output retain their existing policies.
++        if (self->_master_volume == 0 && !self->_cfg.use_dac && !self->_cfg.buzzer)
++        {
++          memset(sound_buf32, 0, data_length * sizeof(int16_t));
+         }
+ 
+ #if defined (SDL_h_)

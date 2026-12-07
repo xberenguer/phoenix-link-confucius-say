@@ -83,7 +83,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
     f.wall(5200); await f.api.animationFrame(); assert.equal(f.frameCalls, 1); assert.equal(f.api.bridge.clock(), 200);
     f.dispatch('pointerdown', f.element('blue'), { pointerId: 2 }); f.dispatch('pointerup', f.element('blue'), { pointerId: 2 });
     assert.equal(f.api.queuedInputs.length, 1); assert.equal(f.api.queuedInputs[0], 0);
-    reports.push('interrupted: same-context/same-voices/PCM offsets; no paused frame or resume-gesture action; stereo retained');
+    reports.push('interrupted: same-context/same-voices/PCM offsets; no paused frame or resume-gesture action; mono master retained');
   }
   {
     const f = fixture(); await f.api.audio.enable(); f.api.arm(); f.wall(100); f.api.audio.context.stateTo('suspended');

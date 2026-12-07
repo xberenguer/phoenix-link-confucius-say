@@ -24,6 +24,10 @@ The Phoenix families are **not** a random rising scale and not simply one note f
 
 The bank includes analytically generated material and fresh-phase spectral reconstructions from repeated machine events. The longer clean-reference feature stream has a different provenance. Clearer reconstructed audio can still have an imperfect timbre, envelope or melody.
 
+Single Major uses one pickup. Double and Triple Major collect the same locked cell two or three times, showing each Major amount before the combined total. The title fills after the final pickup; the coin celebration follows. Grand and other mixed award layouts retain their existing presentation. Skipping changes the presentation, not the already-awarded result.
+
+Major pickups reuse the existing CountUp sound. Opening a menu parks its source position; mute advances with the visible presentation. A late frame plays only the remaining sound, and an expired pickup does not replay. Ordinary cash collection and Free Games entry retain their existing sound behavior.
+
 ## Feature music programs
 
 | Program | Lifecycle |
@@ -49,7 +53,7 @@ Manual play and autoplay share those event routes. Backend queue acceptance prov
 
 ## Menu pause and resume
 
-Opening a menu pauses the current feature, music and long entry fanfare. Returning continues the remaining source rather than replaying the introduction. Muting leaves the visible game clock running, so unmuting resumes at its current position. The initial paid Free Games START control retains its existing manual skip.
+Opening a menu pauses the current feature, music and long entry fanfare. Returning continues the remaining source rather than replaying the introduction. Muting leaves the visible game clock running, so unmuting resumes at its current position. Streamed music now advances under zero output gain, including the low-memory completion path. The digital mixer also gates retained interpolation history at master zero. The initial paid Free Games START control retains its existing manual skip.
 
 Sound-menu tests have their own playback context. Parked game completion audio cannot enter an audition, and an audition cannot discard the parked entry fanfare. Short landing buffers already submitted to the output retain their existing finite-tail policy. These are software position and buffer-lifetime guarantees, not measurements of acoustic onset.
 
@@ -58,6 +62,10 @@ If the separate completion cache cannot be allocated, the streaming fallback fin
 A new award published while returning from a sound test retains its event identity and replaces the prior award. Returning without a new event resumes the parked source. Explicit stop cancels both contexts.
 
 If the browser's audio context is interrupted, the game clock pauses with it. Tap the game or a control to resume the same audio context and queued material. That recovery gesture does not also play a round or change a selection. Unsupported browser audio still permits silent play.
+
+If an idle audio output repeatedly refuses reel sounds, the pending sounds are reported as failed after three seconds and the round can continue. Opening a menu parks that recovery deadline. Busy finite voices retain their normal tails, and later sounds can still play when output recovers. This recovery does not certify that a failed sound was audible.
+
+Queued win and bonus cues use the same three-second recovery for an idle output that refuses submissions. Later eligible cues are attempted before being reported failed. Complete sounds already playing are preserved, and queued funding confirmation keeps its priority in menus.
 
 ## Settings and auditions
 
@@ -83,6 +91,10 @@ Five never-played legacy PCM banks were removed; reserved cue IDs remain stable.
 
 ## Remaining work
 
-The complete audio recreation remains unfinished. Two independent Confucius recordings confirm common Major buildup material before the coin phrase that is absent from current playback. Both the filtered-recording auditions and the first fresh-synthesis prototype were rejected. Instrument-level reconstruction continues outside firmware. The DoubleMajor recording also shows separate unit pickups; that variant needs its own presentation/audio work. Normal landing variants, a positively awarded Sage result, original cash-in/selection material, full Twin-loop behavior and perceived speaker balance still need further source or listening qualification. Some events are intentionally quiet; enum entries alone do not establish a missing cabinet sound.
+The completion cache retains its original decoded PCM and uses a short fade prefix when resuming, saving 402,740 bytes. Pending entry/completion tails keep their queue position and selected volume.
+
+Explicit Sound-menu selections restart their own preview without rewinding parked game music. A finite phrase that repeatedly fails on an idle output can release the lane for a different requested programme after its bounded failure budget; buffers still owned by the output remain protected.
+
+The complete audio recreation remains unfinished. Direct Confucius recordings and an additional same-family recording corroborate Major buildup, flight and a distinct later phrase before the coin celebration. These additional sounds are not yet in firmware. Both the filtered-recording auditions and the first sparse synthesis were rejected; continuous reconstruction remains separate from the implemented pickup sequence. Normal landing variants, a positively awarded Sage result, original cash-in/selection material, full Twin-loop behavior and perceived speaker balance still need further source or listening qualification. Some events are intentionally quiet; enum entries alone do not establish a missing cabinet sound.
 
 For crackle, missing music or battery resets, use [troubleshooting](troubleshooting.md#audio). The official [StickS3 hardware notes](https://docs.m5stack.com/en/core/StickS3) recommend keeping battery-powered speaker volume below 75% to reduce unexpected power-related resets.

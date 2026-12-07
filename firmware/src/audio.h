@@ -37,8 +37,11 @@ struct AudioLandingTiming {uint32_t events,maxQueueMs,maxLateMs,maxSubmitUs;};
 AudioLandingTiming audioLandingTiming();
 
 void audioInit(bool muted = false);
-// Call once per app loop. Drives protected finite cue queues; no delays,
-// allocation, or render/game callbacks.
+// Call once per app loop. Drives protected finite cue queues without delays,
+// allocation or render/game callbacks. An idle output refusing submissions
+// cannot hold the pending queue forever. Such pending
+// cues fail after3s; finite busy voices retain their complete tails. Gameplay
+// fault clocks reset at menu transitions; queued CashIn can still finish there.
 void audioUpdate(uint32_t nowMs);
 void audioSetMuted(bool muted);
 void audioSetGameplayPaused(bool paused);
@@ -48,7 +51,9 @@ uint32_t audioCueDurationMs(AudioCue cue);
 // Finite feature music, including deferred stingers; used by autoplay intros.
 bool audioFeatureBusy();
 // Pending stops or finite landing tails; payout/feature transitions wait for
-// these instead of cutting into a delayed reel-stop sequence.
+// these instead of cutting into a delayed reel-stop sequence. Idle-output
+// rejections time out after3s outside menus and are reported as failed cues,
+// not audible completions. Occupied finite voices retain their normal tails.
 bool audioLandingsBusy();
 // Defaults: landing sounds ON, volume192/255. Set before audioInit;
 // initialization preserves those selections. Muting never discards volume.
@@ -66,8 +71,9 @@ uint8_t audioGainMagnification();
 // beginAward identifies a NEW action, not a repeated scope assertion.
 // Its explicit event may replace an older award; default requests retain tails.
 void audioSetFeatureMusic(FeatureMusicPart part,bool beginAward=false);
-// Boot-decoded clean completion sound and independent tail scratch, both
-// immutable while borrowed by the speaker. No financial/game state involved.
+// Boot-decoded completion PCM plus independent fade scratch (at least176
+// frames, or the whole cue when shorter). Register only with voice4 idle.
+// Source/scratch remain immutable while borrowed; no financial state involved.
 bool audioRegisterCompletion(const int16_t* pcm,size_t frames,int16_t* tailScratch,size_t scratchFrames);
 bool audioCompletionReady();
 // Repeated UI requests identify one timed cue window. Mute/unmute resumes
@@ -84,6 +90,15 @@ void audioSetCompletionCue(bool active,uint32_t elapsedMs,bool finishHoldMusic=f
 // busy-lane deferral is not a failure and does not start that timeout.
 // active=false closes the current window regardless of the cue argument.
 bool audioSetEntryCueWindow(AudioCue cue,bool active,uint32_t elapsedMs);
+// Fixed-origin CountUp presentation on protected lane4. Publish synchronously
+// from the current qualified phase, using committed actionNumber and unit1..3.
+// Unlike long entry admission, late/busy delivery skips elapsed source samples;
+// expiry/close retires the key. Same-key rewinds and older known CountUp keys
+// cannot restart it. No cross-owner identity is inferred from legacy entries.
+// One authoritative publisher must preserve Free cue selection and close on
+// phase exit. audioInit resets keys when a fresh Engine session is initialized.
+bool audioSetPresentationCountUpWindow(bool active,uint64_t actionNumber,uint8_t unit,uint32_t elapsedMs);
+
 bool audioTestFeatureMusic();
 // Audition one complete reconstructed Twin phrase; no game-state change.
 bool audioTestTwinMusic();

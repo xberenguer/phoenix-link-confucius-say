@@ -29,14 +29,20 @@ jobs:
       - name: Check audio queues, pauses and borrowed-buffer lifetimes
         run: |
           python3 tools/test_audio_backend.py
+          python3 tools/test_major_presentation.py
           python3 tools/test_music_worker.py
+          python3 tools/test_music_recovery.py
       - name: Check browser audio interruption and gesture recovery
         run: node tools/test_browser_audio.cjs
       - name: Build firmware and offline assets
         working-directory: firmware
         run: |
-          /tmp/phoenix-pio/bin/pio run -e m5stack-sticks3
+          /tmp/phoenix-pio/bin/pio run -e m5stack-sticks3 -j 1
           python3 scripts/build_assets.py
+      - name: Check pinned speaker SDK and staging boundaries
+        run: |
+          python3 tools/test_master_zero.py
+          python3 tools/test_audio_driver.py
       - name: Check implemented payout documentation
         run: |
           c++ -std=c++17 -O2 -Ifirmware/src tools/export_wiki_tables.cpp -o /tmp/phoenix-export

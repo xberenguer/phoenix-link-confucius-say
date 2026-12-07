@@ -1,5 +1,49 @@
 # Release notes
 
+## 0.2.196
+
+- Sound-menu music previews restart when replayed or switched, while the game’s paused music keeps its position.
+- Recover later music after repeated idle-speaker failures without interrupting buffers still being played.
+- Preserve existing sounds, game rules and payouts.
+
+## 0.2.193
+
+- Reduce the completion-sound cache by 402,740 bytes while preserving its original PCM and resumed fade.
+- Keep accepted entry and completion tails ahead of later sounds when an output submission needs retrying.
+- Prevent volume-preview clicks from boosting a pending quiet tail to full volume.
+
+## 0.2.192
+
+- Keep streamed music aligned with the running presentation while sound is muted; menus still pause its position.
+- Silence the mixer’s retained interpolation samples at zero master volume without changing ordinary playback or the I²S transport.
+- Preserve existing sound assets, outcomes, balances and Blackjack; add focused worker and SDK boundary regressions.
+
+## 0.2.191
+
+- Present a Triple Major as three separate pickups and counter increases, followed by its title reveal and coin celebration.
+- Play the existing pickup cue once per Major unit, retaining pause, mute, late-frame and skip behavior.
+- Keep awarded totals, game outcomes, entropy, registered audio and the existing Single/Double Major presentation intact.
+
+## 0.2.190
+
+- Recover queued win and bonus sounds when an idle output repeatedly refuses submissions, instead of blocking later sounds or a feature transition indefinitely.
+- Keep complete finite tails and menu funding priority; menu time does not consume a gameplay output-fault deadline.
+- Report failed cues accurately and let later playable cues proceed. Registered audio, game rules, payouts and graphics are unchanged.
+
+## 0.2.189
+
+- Recover from repeated idle-speaker rejections without leaving a round waiting indefinitely for reel sounds.
+- Preserve complete finite voices and normal queue order; menu time does not consume the failure timeout.
+- Report rejected sounds as failures and retry later events normally, without changing registered audio, game rules or payouts.
+
+## 0.2.188
+
+- Collect an eligible Double Major in two same-cell flights and display its first amount before the full total.
+- Delay its reveal and celebration until the second pickup finishes, while keeping the title animation continuous.
+- Use the retained CountUp family for qualified Single and Double Major pickups with a fixed presentation cursor.
+- Preserve pause, mute, sound-test, skip and late-frame behavior without replaying expired pickup attacks.
+- Preserve the existing Single and unsupported visual award presentations and all Engine, RNG, money and registered audio data.
+
 ## 0.2.187
 
 - Preserve the complete Collected phrase when its separate PCM cache is unavailable.
