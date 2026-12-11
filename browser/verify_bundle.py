@@ -31,7 +31,7 @@ assert re.search(r'mathematicalFamily="([^"]+)"', identity)[1] == binding['mathF
 for name, expected in provenance['browserAdapterPins'].items():
     p = D / name
     assert p.is_file() and not p.is_symlink() and H(p) == expected, 'Adapter changed: ' + name
-required_adapter = {'build.py', 'verify_bundle.py', 'SOURCE_BINDING.json', 'bridge.cpp', *['site/' + n for n in ['app.js', 'index.html', 'style.css', 'THIRD_PARTY_LICENSES.txt']]}
+required_adapter = {'build.py', 'verify_bundle.py', 'SOURCE_BINDING.json', 'bridge.cpp', 'refresh_shell.py', *['site/' + n for n in ['app.js', 'index.html', 'style.css', 'THIRD_PARTY_LICENSES.txt', 'background-clock.js']]}
 assert required_adapter <= set(provenance['browserAdapterPins'])
 assert hashlib.sha256(json.dumps(provenance['browserAdapterPins'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() == provenance['browserAdapterSHA256']
 manifest = json.loads((bundle / 'BUNDLE_MANIFEST.json').read_text())
@@ -43,4 +43,8 @@ assert {'phoenix.js', 'phoenix.wasm', 'phoenix.data', 'source-config.js', 'sw.js
 config = (bundle / 'source-config.js').read_text()
 assert all(value in config for value in [binding['version'], binding['runtime'], binding['mathFamily']])
 assert b'\x00asm' == (bundle / 'phoenix.wasm').read_bytes()[:4]
+
+for site_file in (D / 'site').iterdir():
+    assert site_file.is_file() and not site_file.is_symlink()
+    assert H(bundle / site_file.name) == H(site_file), 'Published shell differs: ' + site_file.name
 print(json.dumps({'status': 'PASS_SOURCE_ASSET_ADAPTER_BUNDLE_BINDING', 'version': binding['version'], 'runtime': binding['runtime'], 'sourceFiles': len(source_pins), 'assetFiles': len(asset_pins), 'bundleFiles': len(actual) + 1, 'meaning': 'Reproducible provenance gate; not regulatory or casino-math certification.'}, indent=2))

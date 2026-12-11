@@ -3,6 +3,14 @@ on:
   release:
     types: [published, edited]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'browser/site/**'
+      - 'browser/build.py'
+      - 'browser/verify_bundle.py'
+      - 'browser/refresh_shell.py'
+      - '.github/workflows/pages.yml'
   schedule:
     - cron: '23,53 * * * *'
 
@@ -84,6 +92,25 @@ jobs:
         with:
           ref: ${{ steps.latest.outputs.sha }}
           persist-credentials: false
+      - name: Check out current browser shell
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: site-shell
+          persist-credentials: false
+      - name: Apply browser-only updates to the stable game
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import shutil
+          current = Path('site-shell/browser')
+          target = Path('browser')
+          for name in ['build.py', 'verify_bundle.py', 'refresh_shell.py']:
+              shutil.copyfile(current / name, target / name)
+          shutil.rmtree(target / 'site')
+          shutil.copytree(current / 'site', target / 'site')
+          PYTHON
+          python3 browser/refresh_shell.py --bundle demo
       - name: Verify tag identity and source-bound playable bundle
         env:
           RELEASE_TAG: ${{ steps.latest.outputs.tag }}

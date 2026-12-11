@@ -193,8 +193,9 @@
     "wisdom_lower_win88.h": "8808489a9a09700b55d32a729c9c14ec08d48eff29e4f2afdb517efa21764dec"
   },
   "browserAdapterPins": {
-    "build.py": "60a3b505974b813ff1a13b35e6d690eb0a42fcf659c7af3668d8ccd1924816b7",
-    "verify_bundle.py": "c9d119476070264f7ae8a77e4cbf78b0b84649300965783fe46366a72c025187",
+    "build.py": "344c83ecd62d65ea7263bd49edfea8866b3bbe2f47d0aeff22e4fd1517abfdff",
+    "verify_bundle.py": "090d81032dcb38390369afbcc36013f27c9b371e110ffc97d189791162d9a5a4",
+    "refresh_shell.py": "18fc1c88cdfdcbf60e540c289b903b56fabb95d94fd87dccee34bf86ef25a9b0",
     "SOURCE_BINDING.json": "b009a829b5145cc825a5a74bff7413b8e13537915bb405ffcf7cfab493baf6d3",
     "bridge.cpp": "329fd156fa20d4ec94422a3cfa67fdd2f364262c7206c8a9f5d62620ef8c8bea",
     "platform/Arduino.h": "cb06dab73a0bb9da1272e170a5d87feac07b749bc49e96a814c87c7974f9d3e0",
@@ -205,11 +206,12 @@
     "platform/esp_system.h": "c230b4f52aa9f13ad00472cb1b42539a0c67f171cf3088c3ff61fd431626e4a2",
     "platform/mbedtls/sha256.h": "d1c8fbb3ad5895d9b3387c7309c1aae5e84add8e2bcc0fe9282871ab63ab227c",
     "site/THIRD_PARTY_LICENSES.txt": "0b63516d1ae2719f8782908496b62052477d63e7f9a08b689d0568c3882b7cd2",
-    "site/app.js": "461de2e386cd6d6c33fd2ea98e5bd75778f88182d5421046b2d8c8a747c1e2bd",
-    "site/index.html": "0d506e9174d0c0c37bb2a5085e2f85476627da223171704f9290d5cb5dc811cb",
+    "site/app.js": "95070118d450c42f3cff80ddc6ed23e418a60297c83a824b28b627a2a33866ed",
+    "site/background-clock.js": "fcb5a5cd56bf43de7dbf5476f7653778582fefdf0349a863fb7762c296d6af95",
+    "site/index.html": "148d3c1db9dcabe2a83a51748c48bc22b2824ce1ff94b59304d558ab058e6416",
     "site/style.css": "f8ebbcbfeda52cd1f6ac003073d5fa632ae288d965b4c9c369c7515dff0a322e"
   },
-  "browserAdapterSHA256": "4a5abe9124fc6a24892f446acda86befc45bb2937370945175c8e38716e415d6",
+  "browserAdapterSHA256": "baf9b765fae3f41186b89877a5504f9fd6d3143327d1d050c3feca4e2dbf4b79",
   "sourceAcceptanceReceiptSHA256": "f7884f01ffe0ba56a34d1bedb6102f113e978f02059ee0968515c37aa5713189",
   "assets": {
     "feature_music.mp3": {
@@ -225,5 +227,15 @@
   "randomness": "Maintained private Mbed TLS 3.6.7 AES-256 CTR_DRBG; fresh WebCrypto entropy for every financial action; no fallback.",
   "gameRules": "Actual local C++ model. Original casino PAR probabilities and actual-CSPRNG infinite-horizon RTP are unqualified.",
   "audio": "Actual C++ PCM, MP3 decoder and worker through WebAudio. Browser output is not physical speaker/DMA equivalence.",
-  "build": "Emscripten 7.0.0"
+  "build": "Emscripten 7.0.0",
+  "shellUpdate": {
+    "compiledGameUnchanged": {
+      "phoenix.js": "dfa25ab2bb40cca0edfea669dd13f729b196d5fa782434baf9ad0e313ff9113f",
+      "phoenix.wasm": "0e6958671a5cf1c65034df93d0d7f54da928a79e91b46eca9d5697958135f8b2",
+      "phoenix.data": "3fa38b354384ccbd8e91579d6e5e86ec671d534d2b608770f0f34deb97efe6eb",
+      "control-config.js": "53162f7a9d49f01814cf66572ade767d62f3c25f92b012d1269024639e4992e2",
+      "source-config.js": "00fcd4991e1ddfb7038098469fe65e594b126f4b77c0968cf8cecd13cad6cb36"
+    },
+    "meaning": "Browser shell update only; exact verified release Wasm, data and compiled bridge retained."
+  }
 }

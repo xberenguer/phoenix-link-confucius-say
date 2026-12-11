@@ -14,7 +14,7 @@ On a computer, **Space** is blue, **Enter** or **→** is grey, and **Escape** o
 
 Blue spins/selects; holding blue toggles autoplay. Grey opens the wager panel or moves menu focus. Holding grey on the first denomination screen toggles volume between 10% and 100%. A brief percentage and click confirm the change. After setup, holding grey returns from the wager panel to the game or opens Game Menu from gameplay. Double-grey opens the live Jackpots board. Rotation is in Settings → Display → Flip Screen. See [controls](controls.md).
 
-A click or tap may be required before browser sound can start. The Sound menu controls master sound, stops/landings and volume. Opening a menu pauses the current feature and its music; returning resumes their existing positions. Sound-menu auditions preserve the paused tune. Hiding a tab pauses presentation/audio; returning to that still-open page continues its live session.
+A click or tap may be required before browser sound can start. The Sound menu controls master sound, stops/landings and volume. Opening a menu pauses the current feature and its music; returning resumes their existing positions. Sound-menu auditions preserve the paused tune. Switching tabs keeps play and sound running, including autoplay. If the browser or operating system suspends audio, the game pauses with it; return and tap the game if prompted.
 
 ## Fresh sessions
 

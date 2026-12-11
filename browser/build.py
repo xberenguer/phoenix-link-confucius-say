@@ -62,7 +62,7 @@ for name in pins:
     shutil.copyfile(original / name, out)
 # Refuse an output directory with unrelated files; never package stale artifacts.
 dist.mkdir(parents=True, exist_ok=True)
-allowed = {'phoenix.js', 'phoenix.wasm', 'phoenix.data', 'index.html', 'app.js', 'style.css', 'control-config.js', 'source-config.js', 'sw.js', 'PROVENANCE.json', 'BUNDLE_MANIFEST.json', 'THIRD_PARTY_LICENSES.txt'}
+allowed = {'phoenix.js', 'phoenix.wasm', 'phoenix.data', 'index.html', 'app.js', 'style.css', 'control-config.js', 'source-config.js', 'sw.js', 'PROVENANCE.json', 'BUNDLE_MANIFEST.json', 'THIRD_PARTY_LICENSES.txt', 'background-clock.js'}
 assert all(p.is_file() and p.name in allowed for p in dist.iterdir()), 'Output must be empty or a prior browser bundle'
 for p in dist.iterdir():
     p.unlink()
@@ -98,11 +98,11 @@ hold_ms = int(re.search(r'kHoldMs\s*=\s*(\d+)', (source / 'main.cpp').read_text(
 double_ms = int(re.search(r'windowMs\s*=\s*(\d+)', (source / 'game_black_tap.h').read_text())[1])
 (dist / 'control-config.js').write_text('export const CONTROL=Object.freeze(' + json.dumps({'holdMs': hold_ms, 'doubleMs': double_ms}) + ');\n')
 (dist / 'source-config.js').write_text('export const SOURCE=Object.freeze(' + json.dumps({'version': version, 'runtime': runtime, 'mathFamily': family}) + ');\n')
-adapter_files = [D / 'build.py', D / 'verify_bundle.py', D / 'SOURCE_BINDING.json', D / 'bridge.cpp', *sorted((D / 'platform').rglob('*.h')), *sorted((D / 'site').glob('*'))]
+adapter_files = [D / 'build.py', D / 'verify_bundle.py', D / 'SOURCE_BINDING.json', D / 'bridge.cpp', D / 'refresh_shell.py', *sorted((D / 'platform').rglob('*.h')), *sorted((D / 'site').glob('*'))]
 adapter_pins = {p.relative_to(D).as_posix(): H(p) for p in adapter_files if p.is_file()}
 public = {'version': version, 'runtime': runtime, 'runtimeMeaning': 'Engineering-accepted firmware source fingerprint; browser platform is separately bound.', 'mathFamily': family, 'acceptedSource': True, 'acceptanceMeaning': binding['acceptanceMeaning'], 'sourcePins': pins, 'browserAdapterPins': adapter_pins, 'browserAdapterSHA256': hashlib.sha256(canonical(adapter_pins)).hexdigest(), 'sourceAcceptanceReceiptSHA256': binding['sourceAcceptanceReceiptSHA256'], 'assets': assets, 'persistence': 'Session only. Every reload starts with zero balance and denomination selection. No bank imports, exports or saved RNG state.', 'randomness': 'Maintained private Mbed TLS 3.6.7 AES-256 CTR_DRBG; fresh WebCrypto entropy for every financial action; no fallback.', 'gameRules': 'Actual local C++ model. Original casino PAR probabilities and actual-CSPRNG infinite-horizon RTP are unqualified.', 'audio': 'Actual C++ PCM, MP3 decoder and worker through WebAudio. Browser output is not physical speaker/DMA equivalence.', 'build': 'Emscripten ' + toolchain_version}
 (dist / 'PROVENANCE.json').write_text(json.dumps(public, indent=2) + '\n')
-files = ['./', './index.html', './app.js', './style.css', './control-config.js', './source-config.js', './phoenix.js', './phoenix.wasm', './phoenix.data', './PROVENANCE.json', './BUNDLE_MANIFEST.json', './THIRD_PARTY_LICENSES.txt']
+files = ['./', './index.html', './app.js', './style.css', './control-config.js', './source-config.js', './phoenix.js', './phoenix.wasm', './phoenix.data', './PROVENANCE.json', './BUNDLE_MANIFEST.json', './THIRD_PARTY_LICENSES.txt', './background-clock.js']
 worker = """const PREFIX = 'phoenix-cpp-demo:' + self.registration.scope + ':';
 const CACHE = PREFIX + __CACHE_ID__;
 const FILES = __FILES__;

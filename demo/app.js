@@ -7,9 +7,9 @@ const canvas = $('#game');
 const context = canvas.getContext('2d', { alpha: false });
 const frame = context.createImageData(240, 135);
 let module, running = false, busy = false, failed = false;
-// Visibility and output interruptions share one clock pause; overlapping
-// reasons must not subtract the same wall-clock interval twice.
-let hiddenAt = document.hidden ? performance.now() : null, hiddenElapsed = 0;
+// Only an actual output interruption pauses game time. Switching tabs does not.
+let pausedAt = null, pausedElapsed = 0;
+let frameRequested = false, backgroundClock = null;
 let soundPauseNotice = false, audioResumeInFlight = null;
 let lastSnapshot = {};
 const inputQueue = [];
@@ -102,11 +102,11 @@ class BrowserAudio {
 const audio = new BrowserAudio();
 function syncPlaybackPause() {
   const interrupted = running && !!audio.context && !audio.available();
-  const pause = document.hidden || interrupted;
-  if (pause && hiddenAt === null) {
-    hiddenAt = performance.now(); blue?.cancel(); black?.cancel(); inputQueue.length = 0;
-  } else if (!pause && hiddenAt !== null) {
-    hiddenElapsed += performance.now() - hiddenAt; hiddenAt = null;
+  const pause = interrupted;
+  if (pause && pausedAt === null) {
+    pausedAt = performance.now(); blue?.cancel(); black?.cancel(); inputQueue.length = 0;
+  } else if (!pause && pausedAt !== null) {
+    pausedElapsed += performance.now() - pausedAt; pausedAt = null;
   }
   if (interrupted && !document.hidden && !failed) {
     status.textContent = audio.context.state === 'closed'
@@ -135,7 +135,7 @@ async function resumeGameAudio(event) {
 const bridge = {
   audio,
   heldButtons: 0,
-  clock: () => (hiddenAt === null ? performance.now() : hiddenAt) - hiddenElapsed,
+  clock: () => (pausedAt === null ? performance.now() : pausedAt) - pausedElapsed,
   present(buffer, pointer, width, height, rotation, brightness) {
     const pixels = new Uint16Array(buffer, pointer, width * height);
     for (let i = 0, j = 0; i < pixels.length; i++, j += 4) {
@@ -156,7 +156,7 @@ async function call(name, result = null, types = [], args = []) {
 }
 
 function queueInput(code) {
-  if (!running || failed || busy || selectorReleaseFence || hiddenAt !== null) return;
+  if (!running || failed || busy || selectorReleaseFence || pausedAt !== null || document.hidden) return;
   inputQueue.push(code);
 }
 
@@ -167,16 +167,48 @@ function finishStartup() {
   status.textContent = 'Choose your denomination and bet, then insert a play-money voucher.';
   $('#cover').hidden = true;
   running = true;
+  void startBackgroundClock();
   syncPlaybackPause();
   // Read-only diagnostics; no scripted-result, forced-feature or testEngine API.
   window.phoenixDemo = { snapshot: () => ({ ...lastSnapshot }), sessionOnly: true, info: () => info, ready: () => running && !busy && !failed && !selectorReleaseFence };
-  requestAnimationFrame(animationFrame);
+  requestVisibleFrame();
+}
+
+function requestVisibleFrame() {
+  if (!running || failed || document.hidden || frameRequested) return;
+  frameRequested = true;
+  requestAnimationFrame(() => { frameRequested = false; void animationFrame(); });
+}
+
+async function startBackgroundClock() {
+  const url = new URL('./background-clock.js', import.meta.url);
+  const tick = async port => {
+    try { if (document.hidden && running && !failed) await animationFrame(); }
+    finally { port.postMessage('ack'); }
+  };
+  // The audio-render clock supplies frames while hidden-tab animation frames stop.
+  // It emits silence; all existing game voices and their volumes remain unchanged.
+  if (audio.context?.audioWorklet && window.AudioWorkletNode) {
+    try {
+      await audio.context.audioWorklet.addModule(url);
+      const node = new window.AudioWorkletNode(audio.context, 'phoenix-background-clock', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+      node.port.onmessage = () => { void tick(node.port); };
+      node.connect(audio.context.destination);
+      backgroundClock = node;
+      return;
+    } catch { /* Older browsers can use the worker timer below. */ }
+  }
+  if (window.Worker) {
+    const worker = new window.Worker(url);
+    worker.onmessage = () => { void tick(worker); };
+    backgroundClock = worker;
+  }
 }
 
 async function animationFrame() {
   if (!running) return;
   syncPlaybackPause();
-  if (!busy && hiddenAt === null) {
+  if (!busy && pausedAt === null) {
     busy = true;
     try {
       if (!failed) {
@@ -190,7 +222,7 @@ async function animationFrame() {
       failed = true; status.textContent = `The preview stopped: ${formatError(error)}`;
     } finally { busy = false; }
   }
-  requestAnimationFrame(animationFrame);
+  requestVisibleFrame();
 }
 
 $('#start').addEventListener('click', async () => {
@@ -214,7 +246,7 @@ function bindButton(element, short, long) {
   const mask = element.id === 'blue' ? 1 : 2;
   const press = event => {
     if (event.repeat || down) return;
-    if (!running || hiddenAt !== null) { event.preventDefault(); return; }
+    if (!running || pausedAt !== null || document.hidden) { event.preventDefault(); return; }
     event.preventDefault(); down = true; held = false; consumed = failed || busy || selectorReleaseFence; bridge.heldButtons |= mask;
     if (bridge.heldButtons === 3) chord = true;
     if (event.pointerId !== undefined) element.setPointerCapture(event.pointerId);
@@ -257,9 +289,11 @@ window.addEventListener('keyup', event => {
 });
 document.addEventListener('visibilitychange', () => {
   syncPlaybackPause();
-  if (!audio.context) return;
-  if (document.hidden) audio.context.suspend().catch(() => {});
-  else audio.enable().then(syncPlaybackPause).catch(() => { syncPlaybackPause(); });
+  blue.cancel(); black.cancel(); inputQueue.length = 0;
+  if (!document.hidden) {
+    requestVisibleFrame();
+    if (audio.context && !audio.available()) audio.enable().then(syncPlaybackPause).catch(syncPlaybackPause);
+  }
 });
 document.addEventListener('pointerdown', resumeGameAudio, true);
 window.addEventListener('keydown', resumeGameAudio, true);
